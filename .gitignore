@@ -25,6 +25,14 @@ outputs/milestone2/*
 outputs/milestone2/samples/*
 !outputs/milestone2/samples/grid_*.jpg
 !outputs/milestone2/samples/baseline/
+# Milestone 3: only what notebook 06 zips (metric tables, plots, label sheet, grids).
+# The ~2,600 eval and probe images and the Inception features stay on Drive.
+!outputs/milestone3/
+outputs/milestone3/*
+!outputs/milestone3/logs/
+!outputs/milestone3/samples/
+outputs/milestone3/samples/*
+!outputs/milestone3/samples/grid_*.jpg
 
 # Python / tooling
 __pycache__/

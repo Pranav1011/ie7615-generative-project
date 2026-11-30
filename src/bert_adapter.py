@@ -260,6 +260,9 @@ def train_bert_adapter(cfg: dict, paths: dict[str, Path], records: list[dict] | 
     train_rows, val_rows = split_by_image(pairs["image_ids"], acfg["val_split"], cfg["seed"], excluded)
     print(f"pairs: {len(pairs['x'])} | train {len(train_rows)} | val {len(val_rows)} | "
           f"excluded images {excluded}")
+    # Stored with the checkpoint so notebook 06 can prove its eval captions are held out.
+    split = {"seed": cfg["seed"], "val_split": acfg["val_split"], "excluded_image_ids": list(excluded),
+             "val_image_ids": sorted(set(pairs["image_ids"][val_rows].tolist()))}
 
     # Baselines, scored on the same validation rows
     mean_y = fit_mean_baseline(pairs, train_rows, bs, device)
@@ -310,7 +313,7 @@ def train_bert_adapter(cfg: dict, paths: dict[str, Path], records: list[dict] | 
         if best is None or val_loss < best["val_loss_content"]:
             best = row
             tmp = ckpt_path.with_name(ckpt_path.name + ".part")
-            torch.save({"model_state_dict": model.state_dict(), "config": acfg, "metrics": row}, tmp)
+            torch.save({"model_state_dict": model.state_dict(), "config": acfg, "metrics": row, "split": split}, tmp)
             tmp.replace(ckpt_path)
 
     logs = Path(paths["milestone2_logs"])
@@ -329,6 +332,8 @@ def train_bert_adapter(cfg: dict, paths: dict[str, Path], records: list[dict] | 
         "n_val_images": len(set(pairs["image_ids"][val_rows].tolist())),
         "excluded_image_ids": list(excluded),
         "split": "by image_id, seeded",
+        "split_seed": split["seed"],
+        "val_image_ids": split["val_image_ids"],
         "checkpoint": str(ckpt_path),
         "adapter_config": acfg,
     }

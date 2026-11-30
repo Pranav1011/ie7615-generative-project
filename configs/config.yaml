@@ -23,6 +23,11 @@ paths:
   # disconnect never loses a run. Notebook 05 zips the commit-worthy subset.
   milestone2_samples: outputs/milestone2/samples
   milestone2_logs: outputs/milestone2/logs
+  # Milestone 3 artifacts, also under the artifact root. features/ holds cached
+  # Inception features (.npz) so metrics can be recomputed without re-extracting.
+  milestone3_samples: outputs/milestone3/samples
+  milestone3_logs: outputs/milestone3/logs
+  milestone3_features: outputs/milestone3/features
   bert_adapter_ckpt: checkpoints/bert_to_clip_adapter.pt
 
 data:
@@ -90,6 +95,52 @@ milestone2_sweeps:
   # CLIP score model. ViT-B/32 is a different model from the L/14 encoder SD conditions on.
   eval_clip_model: openai/clip-vit-base-patch32
   eval_clip_revision: 3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268
+
+milestone3:
+  # Evaluation captions come from the adapter's held-out validation images (same
+  # seeded split as notebook 04), so projected BERT is never scored on captions it
+  # was trained on. One caption per image, picked with random.Random(seed + image_id).
+  # 500 = the whole validation split. Set 100 for a ~40 min dry run on a T4.
+  n_eval: 500
+  scheduler: dpm          # DPM-Solver++: stable composition from 10-50 steps in Milestone 2
+  steps: 20
+  # Each caption i is generated with seed (seed + i). The seed is the same in every
+  # setting, so settings are compared on identical captions and starting noise.
+  settings:
+    - {id: clip_s1, encoder: clip, guidance_scale: 1.0}
+    - {id: clip_s3, encoder: clip, guidance_scale: 3.0}
+    - {id: clip_s7.5, encoder: clip, guidance_scale: 7.5}
+    - {id: clip_s15, encoder: clip, guidance_scale: 15.0}
+    - {id: bert_s7.5, encoder: bert_projected, guidance_scale: 7.5}
+  baseline_setting: clip_s7.5   # paired CLIP-score differences are reported against this one
+  # FID / KID / IS use torch-fidelity's Inception-v3 ("inception-v3-compat", the
+  # weights of the original TF FID/IS code). The FID reference set is every cached
+  # COCO val image that is neither an eval image nor a prompt image (about 4,500).
+  # "real_eval" scores the eval images' own real photos against that reference: the
+  # floor FID reaches with real images at this sample size.
+  inception_model: inception-v3-compat
+  kid_subsets: 100
+  kid_subset_size: 100
+  is_splits: 10
+  bootstrap_resamples: 2000
+  grid_captions: 8        # eval captions shown in the comparison grid
+  # Qualitative alignment probes: each prompt targets one compositional skill.
+  # Every prompt runs with every encoder and probe seed at the probe settings.
+  probe_seeds: [0, 1, 2, 3]
+  probe_encoders: [clip, bert_projected]
+  probe_guidance_scale: 7.5
+  probe_prompts:
+    - {id: a1_color_binding, category: attribute binding, prompt: a red cube on top of a blue sphere}
+    - {id: a2_two_objects_colors, category: attribute binding, prompt: a yellow car parked next to a green bicycle}
+    - {id: a3_material, category: attribute binding, prompt: a red apple on a white wooden table}
+    - {id: c1_three, category: counting, prompt: three apples on a plate}
+    - {id: c2_two, category: counting, prompt: two dogs playing in the snow}
+    - {id: s1_left_of, category: spatial relation, prompt: a cat sitting to the left of a dog on a park bench}
+    - {id: s2_on_top, category: spatial relation, prompt: a cup on top of a stack of books}
+    - {id: t1_watercolor, category: style, prompt: "a lighthouse on a rocky cliff at sunset, watercolor painting"}
+    - {id: t2_pixel_art, category: style, prompt: "a city street at night, pixel art"}
+    - {id: r1_coco_zebra, category: real caption, prompt: Herd of zebra grazing on dried grasses in open field.}
+    - {id: r2_coco_train, category: real caption, prompt: A train traveling down tracks next to a brick building.}
 
 # Milestone 1 prompts: 2 real COCO val captions, then 3 custom prompts of
 # increasing complexity (single object -> multi-object + spatial -> style).

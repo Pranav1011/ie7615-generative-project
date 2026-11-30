@@ -51,6 +51,34 @@ def file_sha256(path: Path, chunk: int = 1 << 20) -> str:
     return h.hexdigest()
 
 
+class LazyBertEmbeds:
+    """Projected-BERT prompt embeddings, loading BERT and the adapter only when an image needs them.
+
+    identity carries the adapter checkpoint hash. _run_one reuses an image only if
+    the hash matches, so retraining the adapter in notebook 04 regenerates BERT images.
+    The negative (unconditional) embedding is the adapter's output for "".
+    """
+
+    def __init__(self, cfg: dict, ckpt: Path, encoder=None):
+        self.cfg, self.ckpt, self.enc, self._uncond = cfg, Path(ckpt), encoder, None
+        self.identity = {"adapter_ckpt_sha256": file_sha256(self.ckpt) if self.ckpt.exists() else None}
+
+    def _encoder(self):
+        if self.enc is None:
+            from .bert_adapter import ProjectedBertTextEncoder
+
+            self.enc = ProjectedBertTextEncoder(self.cfg, self.ckpt)
+        return self.enc
+
+    def embeds_fn(self, text: str):
+        def fn():
+            enc = self._encoder()
+            if self._uncond is None:
+                self._uncond = enc.encode_prompts([""])
+            return enc.encode_prompts([text]), self._uncond
+        return fn
+
+
 def _run_one(pipe, root: Path, rel_dir: str, name: str, *, sweep: str, encoder: str, prompt: dict,
              seed: int, steps: int, guidance: float, height: int, width: int,
              embeds_fn=None, identity: dict | None = None):
@@ -140,22 +168,8 @@ def run_milestone2_sweeps(pipe, cfg: dict, paths: dict[str, Path], bert_encoder=
     common = dict(seed=seed, height=g["height"], width=g["width"])
     rows: list[dict] = []
 
-    # The projected-BERT encoder is loaded only if a BERT image actually has to be generated.
-    # Reuse requires the same adapter checkpoint (by hash), so retraining in 04 regenerates these images.
-    ckpt = Path(paths["bert_adapter_ckpt"])
-    bert_identity = {"adapter_ckpt_sha256": file_sha256(ckpt) if ckpt.exists() else None}
-    lazy: dict = {"enc": bert_encoder}
-
-    def bert_embeds(text: str):
-        def fn():
-            if lazy["enc"] is None:
-                from .bert_adapter import ProjectedBertTextEncoder
-
-                lazy["enc"] = ProjectedBertTextEncoder(cfg, ckpt)
-            if "uncond" not in lazy:
-                lazy["uncond"] = lazy["enc"].encode_prompts([""])
-            return lazy["enc"].encode_prompts([text]), lazy["uncond"]
-        return fn
+    bert = LazyBertEmbeds(cfg, Path(paths["bert_adapter_ckpt"]), bert_encoder)
+    bert_identity, bert_embeds = bert.identity, bert.embeds_fn
 
     # 1. Baseline: native CLIP vs. projected BERT, at the default settings
     set_scheduler(pipe, g["scheduler"])
