@@ -286,17 +286,28 @@ def _encoder_kwargs(encoder: str, text: str, bert: LazyBertEmbeds | None) -> dic
     return {"embeds_fn": bert.embeds_fn(text), "identity": bert.identity}
 
 
+def setting_sampler(cfg: dict, setting: dict) -> tuple[str, int]:
+    """(scheduler, steps) for a setting: its own override, else the Milestone 3 default."""
+    m3 = cfg["milestone3"]
+    return setting.get("scheduler", m3["scheduler"]), int(setting.get("steps", m3["steps"]))
+
+
+def is_default_sampler(cfg: dict, setting: dict) -> bool:
+    return setting_sampler(cfg, setting) == (cfg["milestone3"]["scheduler"], int(cfg["milestone3"]["steps"]))
+
+
 def run_eval_setting(pipe, cfg: dict, paths: dict, setting: dict, eval_set: list[dict],
                      bert: LazyBertEmbeds | None = None) -> list[dict]:
     """Generate (or reuse) one image per eval caption for one setting. Returns one log row per image."""
-    m3, g = cfg["milestone3"], cfg["generation"]
+    g = cfg["generation"]
     root = Path(paths["milestone3_samples"])
-    set_scheduler(pipe, m3["scheduler"])
+    scheduler, steps = setting_sampler(cfg, setting)
+    set_scheduler(pipe, scheduler)
     rows = []
     for r in tqdm(eval_set, desc=setting["id"]):
         prompt = {"id": r["name"], "prompt": r["caption"]}
         _, meta = _run_one(pipe, root, f"eval/{setting['id']}", r["name"], sweep="m3_eval",
-                           encoder=setting["encoder"], prompt=prompt, seed=r["seed"], steps=m3["steps"],
+                           encoder=setting["encoder"], prompt=prompt, seed=r["seed"], steps=steps,
                            guidance=setting["guidance_scale"], height=g["height"], width=g["width"],
                            **_encoder_kwargs(setting["encoder"], r["caption"], bert))
         rows.append({**meta, "setting": setting["id"], "image_id": r["image_id"], "index": r["index"]})
@@ -409,6 +420,33 @@ def probe_grids(probe_rows: list[dict], paths: dict, out_dir: Path, cell: int = 
     return out
 
 
+def sampler_comparison(summary_df, cfg: dict, settings: list[dict]):
+    """Stock SD 1.5 (the sd_default_setting) vs every other CLIP setting, with each metric's change.
+
+    Columns: setting, scheduler, steps, guidance, the metrics, and the difference from
+    stock SD (negative FID/KID/time = better, positive IS/CLIP = better).
+    """
+    import pandas as pd
+
+    ref = cfg["milestone3"]["sd_default_setting"]
+    s = summary_df.set_index("setting")
+    if ref not in s.index:
+        raise ValueError(f"{ref!r} has no results yet; run it in notebook 06")
+    rows = []
+    for st in settings:
+        if st["encoder"] != "clip" or st["id"] not in s.index:
+            continue
+        sched, steps = setting_sampler(cfg, st)
+        r = s.loc[st["id"]]
+        row = {"setting": st["id"], "scheduler": sched, "steps": steps, "guidance_scale": st["guidance_scale"]}
+        for col in ("fid", "kid_x1000", "is_mean", "clip_score_mean", "elapsed_sec_mean"):
+            row[col] = r[col]
+            row[f"{col}_vs_sd_default"] = round(float(r[col]) - float(s.loc[ref, col]), 3)
+        rows.append(row)
+    out = pd.DataFrame(rows)
+    return out.sort_values(["setting"], key=lambda x: x.map(lambda v: (v != ref, v))).reset_index(drop=True)
+
+
 def plot_sensitivity(metrics_df, clip_df, settings: list[dict], floor: dict, out_path: Path):
     """Four panels: FID, KID and IS against guidance scale (CLIP), with BERT marked, plus FID vs CLIP score."""
     import matplotlib.pyplot as plt
@@ -417,8 +455,12 @@ def plot_sensitivity(metrics_df, clip_df, settings: list[dict], floor: dict, out
     enc = {s["id"]: s["encoder"] for s in settings}
     m = metrics_df.set_index("setting")
     c = clip_df.set_index("setting")
-    clip_ids = sorted((i for i in gs if enc[i] == "clip" and i in m.index), key=gs.get)
+    # The guidance curve uses only CLIP settings on the default sampler; settings with
+    # their own sampler/steps (e.g. stock SD's PNDM-50) are drawn as separate markers.
+    override = {s["id"] for s in settings if "scheduler" in s or "steps" in s}
+    clip_ids = sorted((i for i in gs if enc[i] == "clip" and i in m.index and i not in override), key=gs.get)
     bert_ids = [i for i in gs if enc[i] != "clip" and i in m.index]
+    extra_ids = [i for i in gs if enc[i] == "clip" and i in m.index and i in override]
 
     fig, axes = plt.subplots(2, 2, figsize=(12, 9))
     panels = [("fid", None, "FID (lower is better)"), ("kid_x1000", "kid_x1000_std", "KID x1000 (lower is better)"),
@@ -430,6 +472,11 @@ def plot_sensitivity(metrics_df, clip_df, settings: list[dict], floor: dict, out
         for i in bert_ids:
             ax.errorbar([gs[i]], [m.loc[i, col]], yerr=[m.loc[i, err]] if err else None, marker="s", color="C3",
                         capsize=3, linestyle="none", label=f"BERT -> adapter ({i})")
+        for k, i in enumerate(extra_ids):
+            # Offset sideways so markers at the same guidance scale don't hide each other.
+            ax.errorbar([gs[i] + 0.35 * (k + 1)], [m.loc[i, col]], yerr=[m.loc[i, err]] if err else None,
+                        marker="^D"[k % 2],
+                        color=f"C{4 + k}", capsize=3, linestyle="none", label=i)
         if col in floor:
             ax.axhline(floor[col], color="grey", linestyle="--", label="real photos, same n")
         ax.set(title=title, xlabel="guidance scale s")
@@ -442,6 +489,8 @@ def plot_sensitivity(metrics_df, clip_df, settings: list[dict], floor: dict, out
                     xytext=(5, 5), fontsize=8)
     for i in bert_ids:
         ax.plot(c.loc[i, "clip_score_mean"], m.loc[i, "fid"], "s", color="C3", label=f"BERT -> adapter ({i})")
+    for k, i in enumerate(extra_ids):
+        ax.plot(c.loc[i, "clip_score_mean"], m.loc[i, "fid"], "^D"[k % 2], color=f"C{4 + k}", label=i)
     ax.set(title="Fidelity vs alignment", xlabel="CLIP score (higher = better aligned)", ylabel="FID")
     ax.legend(fontsize=8)
     fig.tight_layout()

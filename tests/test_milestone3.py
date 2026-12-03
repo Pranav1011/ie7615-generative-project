@@ -342,13 +342,50 @@ def test_comparison_grid_and_sensitivity_plot(cfg, tmp_path):
     assert out.exists() and out.stat().st_size > 10_000
 
 
+def test_setting_overrides_sampler_and_steps(cfg, tmp_path):
+    eval_set, _ = ev.eval_and_reference_records(cfg, _records())
+    pipe, paths = _FakePipe(), _paths(tmp_path)
+    base = {"id": "clip_s7.5", "encoder": "clip", "guidance_scale": 7.5}
+    sd = {"id": "sd_default_pndm50", "encoder": "clip", "guidance_scale": 7.5, "scheduler": "pndm", "steps": 50}
+    assert ev.setting_sampler(cfg, base) == (cfg["milestone3"]["scheduler"], cfg["milestone3"]["steps"])
+    assert ev.setting_sampler(cfg, sd) == ("pndm", 50) and not ev.is_default_sampler(cfg, sd)
+    rows = ev.run_eval_setting(pipe, cfg, paths, sd, eval_set)
+    assert all(c["num_inference_steps"] == 50 for c in pipe.calls) and pipe._ie7615_scheduler == "pndm"
+    assert {r["scheduler"] for r in rows} == {"pndm"} and {r["steps"] for r in rows} == {50}
+    # The default setting switches back to the default sampler, and reuse doesn't cross settings.
+    ev.run_eval_setting(pipe, cfg, paths, base, eval_set)
+    assert pipe._ie7615_scheduler == cfg["milestone3"]["scheduler"]
+    assert [c["num_inference_steps"] for c in pipe.calls[5:]] == [cfg["milestone3"]["steps"]] * 5
+
+
+def test_sampler_comparison_against_stock_sd(cfg):
+    settings = cfg["milestone3"]["settings"]
+    rows = [{"setting": s["id"], "fid": 80.0 + i, "kid_x1000": 5.0, "is_mean": 17.0, "clip_score_mean": 31.0 - i / 10,
+             "elapsed_sec_mean": 5.0} for i, s in enumerate(settings)]
+    df = ev.sampler_comparison(pd.DataFrame(rows), cfg, settings)
+    ref = cfg["milestone3"]["sd_default_setting"]
+    assert df.iloc[0]["setting"] == ref and df.iloc[0]["fid_vs_sd_default"] == 0
+    assert "bert_s7.5" not in set(df["setting"])
+    sd_row = df.set_index("setting").loc[ref]
+    assert (sd_row["scheduler"], sd_row["steps"]) == ("pndm", 50)
+    fid_ref = next(r["fid"] for r in rows if r["setting"] == ref)
+    s3 = df.set_index("setting").loc["clip_s3"]
+    assert s3["fid_vs_sd_default"] == pytest.approx(next(r["fid"] for r in rows if r["setting"] == "clip_s3") - fid_ref)
+    with pytest.raises(ValueError, match="no results"):
+        ev.sampler_comparison(pd.DataFrame([r for r in rows if r["setting"] != ref]), cfg, settings)
+
+
 # ---------------------------------------------------------------- config
 
 
 def test_milestone3_config_is_consistent(cfg):
     m3 = load_config()["milestone3"]
     ids = [s["id"] for s in m3["settings"]]
-    assert len(ids) == len(set(ids)) and m3["baseline_setting"] in ids
+    assert len(ids) == len(set(ids)) and m3["baseline_setting"] in ids and m3["sd_default_setting"] in ids
+    from src.generate import SCHEDULERS
+
+    assert all(s.get("scheduler", m3["scheduler"]) in SCHEDULERS for s in m3["settings"])
+    assert all(int(s.get("steps", m3["steps"])) > 0 for s in m3["settings"])
     assert {s["encoder"] for s in m3["settings"]} <= set(ev.ENCODERS)
     assert set(m3["probe_encoders"]) <= set(ev.ENCODERS)
     assert m3["kid_subset_size"] <= m3["n_eval"] and m3["n_eval"] <= 500

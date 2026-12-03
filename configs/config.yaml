@@ -112,7 +112,13 @@ milestone3:
     - {id: clip_s7.5, encoder: clip, guidance_scale: 7.5}
     - {id: clip_s15, encoder: clip, guidance_scale: 15.0}
     - {id: bert_s7.5, encoder: bert_projected, guidance_scale: 7.5}
+    # A setting may override the sampler and step count. These two answer
+    # "baseline vs improved" and "sampling steps" at FID level:
+    # stock SD 1.5 (PNDM, 50 steps, s = 7.5) vs our tuned DPM-Solver++ at 20 (and 10) steps.
+    - {id: sd_default_pndm50, encoder: clip, guidance_scale: 7.5, scheduler: pndm, steps: 50}
+    - {id: clip_s7.5_dpm10, encoder: clip, guidance_scale: 7.5, steps: 10}
   baseline_setting: clip_s7.5   # paired CLIP-score differences are reported against this one
+  sd_default_setting: sd_default_pndm50   # the "before" row of the baseline-vs-tuned table
   # FID / KID / IS use torch-fidelity's Inception-v3 ("inception-v3-compat", the
   # weights of the original TF FID/IS code). The FID reference set is every cached
   # COCO val image that is neither an eval image nor a prompt image (about 4,500).
