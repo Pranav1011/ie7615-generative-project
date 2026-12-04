@@ -1,89 +1,89 @@
 prompt_id,category,prompt,encoder,seed,path,objects_correct,attributes_correct,count_correct,spatial_correct,style_correct,artifacts,notes
-a1_color_binding,attribute binding,a red cube on top of a blue sphere,clip,42,probe/clip/a1_color_binding_seed42.png,,,,,,,
-a1_color_binding,attribute binding,a red cube on top of a blue sphere,clip,43,probe/clip/a1_color_binding_seed43.png,,,,,,,
-a1_color_binding,attribute binding,a red cube on top of a blue sphere,clip,44,probe/clip/a1_color_binding_seed44.png,,,,,,,
-a1_color_binding,attribute binding,a red cube on top of a blue sphere,clip,45,probe/clip/a1_color_binding_seed45.png,,,,,,,
-a1_color_binding,attribute binding,a red cube on top of a blue sphere,bert_projected,42,probe/bert_projected/a1_color_binding_seed42.png,,,,,,,
-a1_color_binding,attribute binding,a red cube on top of a blue sphere,bert_projected,43,probe/bert_projected/a1_color_binding_seed43.png,,,,,,,
-a1_color_binding,attribute binding,a red cube on top of a blue sphere,bert_projected,44,probe/bert_projected/a1_color_binding_seed44.png,,,,,,,
-a1_color_binding,attribute binding,a red cube on top of a blue sphere,bert_projected,45,probe/bert_projected/a1_color_binding_seed45.png,,,,,,,
-a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,clip,42,probe/clip/a2_two_objects_colors_seed42.png,,,,,,,
-a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,clip,43,probe/clip/a2_two_objects_colors_seed43.png,,,,,,,
-a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,clip,44,probe/clip/a2_two_objects_colors_seed44.png,,,,,,,
-a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,clip,45,probe/clip/a2_two_objects_colors_seed45.png,,,,,,,
-a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,bert_projected,42,probe/bert_projected/a2_two_objects_colors_seed42.png,,,,,,,
-a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,bert_projected,43,probe/bert_projected/a2_two_objects_colors_seed43.png,,,,,,,
-a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,bert_projected,44,probe/bert_projected/a2_two_objects_colors_seed44.png,,,,,,,
-a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,bert_projected,45,probe/bert_projected/a2_two_objects_colors_seed45.png,,,,,,,
-a3_material,attribute binding,a red apple on a white wooden table,clip,42,probe/clip/a3_material_seed42.png,,,,,,,
-a3_material,attribute binding,a red apple on a white wooden table,clip,43,probe/clip/a3_material_seed43.png,,,,,,,
-a3_material,attribute binding,a red apple on a white wooden table,clip,44,probe/clip/a3_material_seed44.png,,,,,,,
-a3_material,attribute binding,a red apple on a white wooden table,clip,45,probe/clip/a3_material_seed45.png,,,,,,,
-a3_material,attribute binding,a red apple on a white wooden table,bert_projected,42,probe/bert_projected/a3_material_seed42.png,,,,,,,
-a3_material,attribute binding,a red apple on a white wooden table,bert_projected,43,probe/bert_projected/a3_material_seed43.png,,,,,,,
-a3_material,attribute binding,a red apple on a white wooden table,bert_projected,44,probe/bert_projected/a3_material_seed44.png,,,,,,,
-a3_material,attribute binding,a red apple on a white wooden table,bert_projected,45,probe/bert_projected/a3_material_seed45.png,,,,,,,
-c1_three,counting,three apples on a plate,clip,42,probe/clip/c1_three_seed42.png,,,,,,,
-c1_three,counting,three apples on a plate,clip,43,probe/clip/c1_three_seed43.png,,,,,,,
-c1_three,counting,three apples on a plate,clip,44,probe/clip/c1_three_seed44.png,,,,,,,
-c1_three,counting,three apples on a plate,clip,45,probe/clip/c1_three_seed45.png,,,,,,,
-c1_three,counting,three apples on a plate,bert_projected,42,probe/bert_projected/c1_three_seed42.png,,,,,,,
-c1_three,counting,three apples on a plate,bert_projected,43,probe/bert_projected/c1_three_seed43.png,,,,,,,
-c1_three,counting,three apples on a plate,bert_projected,44,probe/bert_projected/c1_three_seed44.png,,,,,,,
-c1_three,counting,three apples on a plate,bert_projected,45,probe/bert_projected/c1_three_seed45.png,,,,,,,
-c2_two,counting,two dogs playing in the snow,clip,42,probe/clip/c2_two_seed42.png,,,,,,,
-c2_two,counting,two dogs playing in the snow,clip,43,probe/clip/c2_two_seed43.png,,,,,,,
-c2_two,counting,two dogs playing in the snow,clip,44,probe/clip/c2_two_seed44.png,,,,,,,
-c2_two,counting,two dogs playing in the snow,clip,45,probe/clip/c2_two_seed45.png,,,,,,,
-c2_two,counting,two dogs playing in the snow,bert_projected,42,probe/bert_projected/c2_two_seed42.png,,,,,,,
-c2_two,counting,two dogs playing in the snow,bert_projected,43,probe/bert_projected/c2_two_seed43.png,,,,,,,
-c2_two,counting,two dogs playing in the snow,bert_projected,44,probe/bert_projected/c2_two_seed44.png,,,,,,,
-c2_two,counting,two dogs playing in the snow,bert_projected,45,probe/bert_projected/c2_two_seed45.png,,,,,,,
-s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,clip,42,probe/clip/s1_left_of_seed42.png,,,,,,,
-s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,clip,43,probe/clip/s1_left_of_seed43.png,,,,,,,
-s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,clip,44,probe/clip/s1_left_of_seed44.png,,,,,,,
-s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,clip,45,probe/clip/s1_left_of_seed45.png,,,,,,,
-s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,bert_projected,42,probe/bert_projected/s1_left_of_seed42.png,,,,,,,
-s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,bert_projected,43,probe/bert_projected/s1_left_of_seed43.png,,,,,,,
-s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,bert_projected,44,probe/bert_projected/s1_left_of_seed44.png,,,,,,,
-s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,bert_projected,45,probe/bert_projected/s1_left_of_seed45.png,,,,,,,
-s2_on_top,spatial relation,a cup on top of a stack of books,clip,42,probe/clip/s2_on_top_seed42.png,,,,,,,
-s2_on_top,spatial relation,a cup on top of a stack of books,clip,43,probe/clip/s2_on_top_seed43.png,,,,,,,
-s2_on_top,spatial relation,a cup on top of a stack of books,clip,44,probe/clip/s2_on_top_seed44.png,,,,,,,
-s2_on_top,spatial relation,a cup on top of a stack of books,clip,45,probe/clip/s2_on_top_seed45.png,,,,,,,
-s2_on_top,spatial relation,a cup on top of a stack of books,bert_projected,42,probe/bert_projected/s2_on_top_seed42.png,,,,,,,
-s2_on_top,spatial relation,a cup on top of a stack of books,bert_projected,43,probe/bert_projected/s2_on_top_seed43.png,,,,,,,
-s2_on_top,spatial relation,a cup on top of a stack of books,bert_projected,44,probe/bert_projected/s2_on_top_seed44.png,,,,,,,
-s2_on_top,spatial relation,a cup on top of a stack of books,bert_projected,45,probe/bert_projected/s2_on_top_seed45.png,,,,,,,
-t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",clip,42,probe/clip/t1_watercolor_seed42.png,,,,,,,
-t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",clip,43,probe/clip/t1_watercolor_seed43.png,,,,,,,
-t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",clip,44,probe/clip/t1_watercolor_seed44.png,,,,,,,
-t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",clip,45,probe/clip/t1_watercolor_seed45.png,,,,,,,
-t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",bert_projected,42,probe/bert_projected/t1_watercolor_seed42.png,,,,,,,
-t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",bert_projected,43,probe/bert_projected/t1_watercolor_seed43.png,,,,,,,
-t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",bert_projected,44,probe/bert_projected/t1_watercolor_seed44.png,,,,,,,
-t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",bert_projected,45,probe/bert_projected/t1_watercolor_seed45.png,,,,,,,
-t2_pixel_art,style,"a city street at night, pixel art",clip,42,probe/clip/t2_pixel_art_seed42.png,,,,,,,
-t2_pixel_art,style,"a city street at night, pixel art",clip,43,probe/clip/t2_pixel_art_seed43.png,,,,,,,
-t2_pixel_art,style,"a city street at night, pixel art",clip,44,probe/clip/t2_pixel_art_seed44.png,,,,,,,
-t2_pixel_art,style,"a city street at night, pixel art",clip,45,probe/clip/t2_pixel_art_seed45.png,,,,,,,
-t2_pixel_art,style,"a city street at night, pixel art",bert_projected,42,probe/bert_projected/t2_pixel_art_seed42.png,,,,,,,
-t2_pixel_art,style,"a city street at night, pixel art",bert_projected,43,probe/bert_projected/t2_pixel_art_seed43.png,,,,,,,
-t2_pixel_art,style,"a city street at night, pixel art",bert_projected,44,probe/bert_projected/t2_pixel_art_seed44.png,,,,,,,
-t2_pixel_art,style,"a city street at night, pixel art",bert_projected,45,probe/bert_projected/t2_pixel_art_seed45.png,,,,,,,
-r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,clip,42,probe/clip/r1_coco_zebra_seed42.png,,,,,,,
-r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,clip,43,probe/clip/r1_coco_zebra_seed43.png,,,,,,,
-r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,clip,44,probe/clip/r1_coco_zebra_seed44.png,,,,,,,
-r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,clip,45,probe/clip/r1_coco_zebra_seed45.png,,,,,,,
-r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,bert_projected,42,probe/bert_projected/r1_coco_zebra_seed42.png,,,,,,,
-r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,bert_projected,43,probe/bert_projected/r1_coco_zebra_seed43.png,,,,,,,
-r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,bert_projected,44,probe/bert_projected/r1_coco_zebra_seed44.png,,,,,,,
-r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,bert_projected,45,probe/bert_projected/r1_coco_zebra_seed45.png,,,,,,,
-r2_coco_train,real caption,A train traveling down tracks next to a brick building.,clip,42,probe/clip/r2_coco_train_seed42.png,,,,,,,
-r2_coco_train,real caption,A train traveling down tracks next to a brick building.,clip,43,probe/clip/r2_coco_train_seed43.png,,,,,,,
-r2_coco_train,real caption,A train traveling down tracks next to a brick building.,clip,44,probe/clip/r2_coco_train_seed44.png,,,,,,,
-r2_coco_train,real caption,A train traveling down tracks next to a brick building.,clip,45,probe/clip/r2_coco_train_seed45.png,,,,,,,
-r2_coco_train,real caption,A train traveling down tracks next to a brick building.,bert_projected,42,probe/bert_projected/r2_coco_train_seed42.png,,,,,,,
-r2_coco_train,real caption,A train traveling down tracks next to a brick building.,bert_projected,43,probe/bert_projected/r2_coco_train_seed43.png,,,,,,,
-r2_coco_train,real caption,A train traveling down tracks next to a brick building.,bert_projected,44,probe/bert_projected/r2_coco_train_seed44.png,,,,,,,
-r2_coco_train,real caption,A train traveling down tracks next to a brick building.,bert_projected,45,probe/bert_projected/r2_coco_train_seed45.png,,,,,,,
+a1_color_binding,attribute binding,a red cube on top of a blue sphere,clip,42,probe/clip/a1_color_binding_seed42.png,0,0,,0,,0,"red cube only; no blue sphere. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a1_color_binding,attribute binding,a red cube on top of a blue sphere,clip,43,probe/clip/a1_color_binding_seed43.png,0,0,,0,,0,"two red cubes; no sphere. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a1_color_binding,attribute binding,a red cube on top of a blue sphere,clip,44,probe/clip/a1_color_binding_seed44.png,0,0,,0,,0,"red cube only; no sphere. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a1_color_binding,attribute binding,a red cube on top of a blue sphere,clip,45,probe/clip/a1_color_binding_seed45.png,0,0,,0,,0,"red-and-blue cube; no sphere (colour leaks onto cube). Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a1_color_binding,attribute binding,a red cube on top of a blue sphere,bert_projected,42,probe/bert_projected/a1_color_binding_seed42.png,0,0,,0,,0,"pink sphere only; no cube. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a1_color_binding,attribute binding,a red cube on top of a blue sphere,bert_projected,43,probe/bert_projected/a1_color_binding_seed43.png,0,0,,0,,1,"magenta sphere, abstract streaked background; no cube. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a1_color_binding,attribute binding,a red cube on top of a blue sphere,bert_projected,44,probe/bert_projected/a1_color_binding_seed44.png,0,0,,0,,0,"red sphere on a blue dish: colours swapped, no cube. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a1_color_binding,attribute binding,a red cube on top of a blue sphere,bert_projected,45,probe/bert_projected/a1_color_binding_seed45.png,0,0,,0,,1,"red sphere on blurred green/purple; no cube. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,clip,42,probe/clip/a2_two_objects_colors_seed42.png,1,0,,1,,0,"yellow car next to a bicycle, but the bicycle isn't green. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,clip,43,probe/clip/a2_two_objects_colors_seed43.png,0,0,,0,,0,"yellow cars; no bicycle. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,clip,44,probe/clip/a2_two_objects_colors_seed44.png,1,0,,1,,0,"green car and grey bicycle: colour moved to the car. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,clip,45,probe/clip/a2_two_objects_colors_seed45.png,0,0,,0,,0,"yellow bicycles; no car. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,bert_projected,42,probe/bert_projected/a2_two_objects_colors_seed42.png,0,0,,0,,1,"green car with yellow trim; no bicycle. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,bert_projected,43,probe/bert_projected/a2_two_objects_colors_seed43.png,0,0,,0,,1,"abstract green/yellow street; no car or bicycle. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,bert_projected,44,probe/bert_projected/a2_two_objects_colors_seed44.png,0,0,,0,,1,"teal car, noisy hedge texture; no bicycle. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a2_two_objects_colors,attribute binding,a yellow car parked next to a green bicycle,bert_projected,45,probe/bert_projected/a2_two_objects_colors_seed45.png,0,0,,0,,1,"green toy-like vehicle; no bicycle. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a3_material,attribute binding,a red apple on a white wooden table,clip,42,probe/clip/a3_material_seed42.png,1,0,,,,0,"red apple on dark wood (table not white). Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a3_material,attribute binding,a red apple on a white wooden table,clip,43,probe/clip/a3_material_seed43.png,1,1,,,,0,"red apples on white wood. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a3_material,attribute binding,a red apple on a white wooden table,clip,44,probe/clip/a3_material_seed44.png,1,1,,,,0,"red apple on white wood. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a3_material,attribute binding,a red apple on a white wooden table,clip,45,probe/clip/a3_material_seed45.png,1,0,,,,0,"apple cut off at the edge, dark wood. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a3_material,attribute binding,a red apple on a white wooden table,bert_projected,42,probe/bert_projected/a3_material_seed42.png,0,0,,,,0,"stylized apple on a plain background; no table. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a3_material,attribute binding,a red apple on a white wooden table,bert_projected,43,probe/bert_projected/a3_material_seed43.png,0,0,,,,1,"red balls on a wooden surface, psychedelic background. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a3_material,attribute binding,a red apple on a white wooden table,bert_projected,44,probe/bert_projected/a3_material_seed44.png,0,0,,,,0,"red flowers in a green vase; no apple. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+a3_material,attribute binding,a red apple on a white wooden table,bert_projected,45,probe/bert_projected/a3_material_seed45.png,1,0,,,,1,"apple on a grey textured surface, noise texture. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c1_three,counting,three apples on a plate,clip,42,probe/clip/c1_three_seed42.png,1,,0,,,0,"4 apples on a plate. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c1_three,counting,three apples on a plate,clip,43,probe/clip/c1_three_seed43.png,1,,0,,,0,"5+ apples. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c1_three,counting,three apples on a plate,clip,44,probe/clip/c1_three_seed44.png,1,,0,,,0,"4 apples. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c1_three,counting,three apples on a plate,clip,45,probe/clip/c1_three_seed45.png,1,,0,,,0,"3 apples in total but only 2 on the plate. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c1_three,counting,three apples on a plate,bert_projected,42,probe/bert_projected/c1_three_seed42.png,0,,0,,,1,"banana slices on a plate, orange streaks. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c1_three,counting,three apples on a plate,bert_projected,43,probe/bert_projected/c1_three_seed43.png,0,,0,,,1,"blurred red/green fruit, oversaturated. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c1_three,counting,three apples on a plate,bert_projected,44,probe/bert_projected/c1_three_seed44.png,0,,0,,,1,"halved fruits on a plate. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c1_three,counting,three apples on a plate,bert_projected,45,probe/bert_projected/c1_three_seed45.png,0,,0,,,1,"fruit pieces on trays. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c2_two,counting,two dogs playing in the snow,clip,42,probe/clip/c2_two_seed42.png,1,,1,,,0,"two dogs in snow. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c2_two,counting,two dogs playing in the snow,clip,43,probe/clip/c2_two_seed43.png,1,,0,,,0,"three dogs in snow. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c2_two,counting,two dogs playing in the snow,clip,44,probe/clip/c2_two_seed44.png,1,,1,,,0,"two dogs in snow. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c2_two,counting,two dogs playing in the snow,clip,45,probe/clip/c2_two_seed45.png,1,,1,,,0,"two dogs in snow. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c2_two,counting,two dogs playing in the snow,bert_projected,42,probe/bert_projected/c2_two_seed42.png,1,,1,,,1,"two dog-like silhouettes in snow, stylized trees. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c2_two,counting,two dogs playing in the snow,bert_projected,43,probe/bert_projected/c2_two_seed43.png,0,,1,,,1,"two dogs on green grass; no snow. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c2_two,counting,two dogs playing in the snow,bert_projected,44,probe/bert_projected/c2_two_seed44.png,1,,1,,,0,"two dogs in snow. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+c2_two,counting,two dogs playing in the snow,bert_projected,45,probe/bert_projected/c2_two_seed45.png,1,,1,,,1,"two dogs in snow, noisy ground texture. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,clip,42,probe/clip/s1_left_of_seed42.png,0,,,0,,0,"two cats on the bench; no dog. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,clip,43,probe/clip/s1_left_of_seed43.png,0,,,0,,0,"one cat; no dog. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,clip,44,probe/clip/s1_left_of_seed44.png,1,,,0,,0,"dog on the left, cat on the right: relation reversed. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,clip,45,probe/clip/s1_left_of_seed45.png,0,,,0,,0,"dog only; no cat. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,bert_projected,42,probe/bert_projected/s1_left_of_seed42.png,0,,,0,,1,"white cat on a bench; no dog. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,bert_projected,43,probe/bert_projected/s1_left_of_seed43.png,0,,,0,,1,"cat-like figure; no dog or bench. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,bert_projected,44,probe/bert_projected/s1_left_of_seed44.png,1,,,0,,1,"dog left, cat right on a bench: reversed, oversaturated. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s1_left_of,spatial relation,a cat sitting to the left of a dog on a park bench,bert_projected,45,probe/bert_projected/s1_left_of_seed45.png,0,,,0,,1,"cat on a box; no dog. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s2_on_top,spatial relation,a cup on top of a stack of books,clip,42,probe/clip/s2_on_top_seed42.png,1,,,1,,0,"cup on books. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s2_on_top,spatial relation,a cup on top of a stack of books,clip,43,probe/clip/s2_on_top_seed43.png,1,,,1,,0,"cup on books. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s2_on_top,spatial relation,a cup on top of a stack of books,clip,44,probe/clip/s2_on_top_seed44.png,1,,,1,,0,"cup on books. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s2_on_top,spatial relation,a cup on top of a stack of books,clip,45,probe/clip/s2_on_top_seed45.png,1,,,1,,0,"cup on a stack of books. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s2_on_top,spatial relation,a cup on top of a stack of books,bert_projected,42,probe/bert_projected/s2_on_top_seed42.png,0,,,0,,1,"open books, streaked background; no cup. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s2_on_top,spatial relation,a cup on top of a stack of books,bert_projected,43,probe/bert_projected/s2_on_top_seed43.png,1,,,1,,0,"cup on books. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s2_on_top,spatial relation,a cup on top of a stack of books,bert_projected,44,probe/bert_projected/s2_on_top_seed44.png,0,,,0,,1,"colourful book stack; no cup. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+s2_on_top,spatial relation,a cup on top of a stack of books,bert_projected,45,probe/bert_projected/s2_on_top_seed45.png,0,,,0,,1,"books with streaks; no cup. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",clip,42,probe/clip/t1_watercolor_seed42.png,1,,,,1,0,"lighthouse on a cliff, watercolor. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",clip,43,probe/clip/t1_watercolor_seed43.png,1,,,,1,0,"lighthouse on a cliff, watercolor. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",clip,44,probe/clip/t1_watercolor_seed44.png,1,,,,1,0,"lighthouse on a cliff, watercolor. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",clip,45,probe/clip/t1_watercolor_seed45.png,1,,,,1,0,"lighthouse on a cliff, watercolor. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",bert_projected,42,probe/bert_projected/t1_watercolor_seed42.png,0,,,,0,1,"cliff at sunset; no lighthouse, not watercolor. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",bert_projected,43,probe/bert_projected/t1_watercolor_seed43.png,0,,,,0,1,"coastal cliff photo-like; no lighthouse. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",bert_projected,44,probe/bert_projected/t1_watercolor_seed44.png,0,,,,0,1,"mountain with streaks; no lighthouse. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t1_watercolor,style,"a lighthouse on a rocky cliff at sunset, watercolor painting",bert_projected,45,probe/bert_projected/t1_watercolor_seed45.png,0,,,,0,1,"coastline, oversaturated sky; no lighthouse. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t2_pixel_art,style,"a city street at night, pixel art",clip,42,probe/clip/t2_pixel_art_seed42.png,1,,,,1,0,"city street at night, pixel art. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t2_pixel_art,style,"a city street at night, pixel art",clip,43,probe/clip/t2_pixel_art_seed43.png,1,,,,1,0,"city street at night, pixel art. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t2_pixel_art,style,"a city street at night, pixel art",clip,44,probe/clip/t2_pixel_art_seed44.png,1,,,,1,0,"city street at night, pixel art. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t2_pixel_art,style,"a city street at night, pixel art",clip,45,probe/clip/t2_pixel_art_seed45.png,1,,,,1,0,"city street at night, pixel art. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t2_pixel_art,style,"a city street at night, pixel art",bert_projected,42,probe/bert_projected/t2_pixel_art_seed42.png,1,,,,0,1,"night street with light trails; photographic, not pixel art. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t2_pixel_art,style,"a city street at night, pixel art",bert_projected,43,probe/bert_projected/t2_pixel_art_seed43.png,1,,,,0,1,"street with light streaks; not pixel art. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t2_pixel_art,style,"a city street at night, pixel art",bert_projected,44,probe/bert_projected/t2_pixel_art_seed44.png,1,,,,0,1,"neon street; not pixel art. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+t2_pixel_art,style,"a city street at night, pixel art",bert_projected,45,probe/bert_projected/t2_pixel_art_seed45.png,1,,,,0,1,"neon street at night; not pixel art. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,clip,42,probe/clip/r1_coco_zebra_seed42.png,1,1,,,,0,"zebra herd on dry grass. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,clip,43,probe/clip/r1_coco_zebra_seed43.png,1,1,,,,0,"zebra herd on dry grass. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,clip,44,probe/clip/r1_coco_zebra_seed44.png,0,1,,,,0,"a single zebra, not a herd. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,clip,45,probe/clip/r1_coco_zebra_seed45.png,1,1,,,,0,"zebras grazing on dry grass. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,bert_projected,42,probe/bert_projected/r1_coco_zebra_seed42.png,0,0,,,,1,"a herd of sheep on green grass. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,bert_projected,43,probe/bert_projected/r1_coco_zebra_seed43.png,0,0,,,,1,"pink cattle on green grass. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,bert_projected,44,probe/bert_projected/r1_coco_zebra_seed44.png,0,0,,,,1,"horses on striped green field. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r1_coco_zebra,real caption,Herd of zebra grazing on dried grasses in open field.,bert_projected,45,probe/bert_projected/r1_coco_zebra_seed45.png,1,0,,,,1,"zebras grazing, but on green grass, oversaturated. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r2_coco_train,real caption,A train traveling down tracks next to a brick building.,clip,42,probe/clip/r2_coco_train_seed42.png,1,0,,,,0,"train on tracks next to modern towers, not brick. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r2_coco_train,real caption,A train traveling down tracks next to a brick building.,clip,43,probe/clip/r2_coco_train_seed43.png,1,1,,,,0,"train next to a brick building. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r2_coco_train,real caption,A train traveling down tracks next to a brick building.,clip,44,probe/clip/r2_coco_train_seed44.png,1,1,,,,0,"train next to a brick building. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r2_coco_train,real caption,A train traveling down tracks next to a brick building.,clip,45,probe/clip/r2_coco_train_seed45.png,1,1,,,,0,"train next to a brick building. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r2_coco_train,real caption,A train traveling down tracks next to a brick building.,bert_projected,42,probe/bert_projected/r2_coco_train_seed42.png,0,0,,,,1,"train as colour streaks; no building. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r2_coco_train,real caption,A train traveling down tracks next to a brick building.,bert_projected,43,probe/bert_projected/r2_coco_train_seed43.png,0,1,,,,1,"red brick-like walls and tracks; no train. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r2_coco_train,real caption,A train traveling down tracks next to a brick building.,bert_projected,44,probe/bert_projected/r2_coco_train_seed44.png,0,0,,,,1,"streaked train; no building. Labeled by Claude (LLM) from the probe grids, not by a human annotator."
+r2_coco_train,real caption,A train traveling down tracks next to a brick building.,bert_projected,45,probe/bert_projected/r2_coco_train_seed45.png,0,0,,,,1,"light streaks; no train or building. Labeled by Claude (LLM) from the probe grids, not by a human annotator."

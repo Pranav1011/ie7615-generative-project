@@ -264,7 +264,34 @@ Each of the 11 probe prompts targets one skill. Each ran with 4 seeds and both e
 | style | t2_pixel_art | 33.63 ± 0.60 | 27.54 ± 2.75 | +6.09 |
 
 - **CLIP scores higher on all 11 probes.** The clearest gaps are style (watercolor +13.62, pixel art +6.09) and the two-object colour prompt (+6.84). With 4 seeds, the small gaps (a1, a3) fall within seed-to-seed spread.
-- **Files:** grids for each category are in [`outputs/milestone3/samples/`](outputs/milestone3/samples/). The rubric labels (objects, attributes, count, spatial relation, style, artifacts) go in [`probe_labels.csv`](outputs/milestone3/logs/probe_labels.csv), which hasn't been filled in yet.
+- **Files:** grids for each category are in [`outputs/milestone3/samples/`](outputs/milestone3/samples/).
+
+**Rubric labels** (correct / judged):
+
+| Category | Encoder | Objects | Attributes | Count | Spatial | Style | Artifacts ↓ |
+|---|---|---|---|---|---|---|---|
+| attribute binding | CLIP | 6/12 | 2/12 | – | 2/8 | – | 0/12 |
+| attribute binding | BERT → adapter | 1/12 | 0/12 | – | 0/8 | – | 8/12 |
+| counting | CLIP | 8/8 | – | 3/8 | – | – | 0/8 |
+| counting | BERT → adapter | 3/8 | – | 4/8 | – | – | 7/8 |
+| spatial relation | CLIP | 5/8 | – | – | 4/8 | – | 0/8 |
+| spatial relation | BERT → adapter | 2/8 | – | – | 1/8 | – | 7/8 |
+| style | CLIP | 8/8 | – | – | – | 8/8 | 0/8 |
+| style | BERT → adapter | 4/8 | – | – | – | 0/8 | 8/8 |
+| real caption | CLIP | 7/8 | 7/8 | – | – | – | 0/8 |
+| real caption | BERT → adapter | 1/8 | 1/8 | – | – | – | 8/8 |
+| **All 11 probes** | **CLIP** | **34/44** | **9/20** | **3/8** | **6/16** | **8/8** | **0/44** |
+| **All 11 probes** | **BERT → adapter** | **11/44** | **1/20** | **4/8** | **1/16** | **0/8** | **38/44** |
+
+Each of the 88 probe images was labeled 1/0 on the rubric items its prompt tests; items it doesn't test are left out (– in the table). **The labels were assigned by an LLM (Claude) from visual inspection of the probe grids, not by a human annotator.** They are a structured qualitative check, not a measured benchmark. Every label and its one-line reason is in [`probe_labels.csv`](outputs/milestone3/logs/probe_labels.csv), and the counts in [`probe_label_summary.csv`](outputs/milestone3/logs/probe_label_summary.csv).
+
+- **CLIP draws the right objects in 34/44 images, but binds attributes correctly in only 9/20 and gets spatial relations right in 6/16.**
+  - Attribute binding is the clearest failure: "a red cube on top of a blue sphere" never shows a blue sphere (0/4), and colour moves to the wrong object on "a yellow car next to a green bicycle".
+  - "A cat to the left of a dog" fails on all 4 seeds; "a cup on top of a stack of books" succeeds on all 4.
+- **Counting is weak for both encoders.** "Three apples on a plate" is never exactly right (CLIP 0/4: four or more apples). "Two dogs in the snow" is right on 3/4 (CLIP) and 4/4 (BERT).
+- **CLIP follows style every time (8/8), and none of its 44 images has visible artifacts.**
+- **BERT → adapter fails differently.** It draws the right objects in only 11/44, follows style 0/8 (the watercolor prompt never shows a lighthouse), and has visible artifacts in 38/44.
+- **These labels agree with the CLIP-score gaps,** but they also show what CLIP score can't. CLIP's cube prompt scores 32.52 while failing the rubric on every seed.
 
 ### Limits
 - **Sample size:** FID at n = 467 is biased upward, so these values are comparable only with each other and with the real-photo row, not with published FID-30k numbers. KID is unbiased at this size.
