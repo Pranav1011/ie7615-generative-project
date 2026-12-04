@@ -45,7 +45,7 @@ tests/                       fast CPU tests (no model downloads)
 - **01:** the first run downloads the 778 MB image zip and writes 5,000 cached JPEGs to Drive. After that it's seconds.
 - **02:** loads CLIP ViT-L/14 and BERT-base, then encodes all 25,012 captions with each.
 - **03:** a few seconds per 512×512 image at 30 steps. Each image's JSON sidecar records the measured time and peak VRAM.
-- **06:** with `milestone3.n_eval: 500`, generating the 2,500 eval images took 3.2 h in the reference run (about 5.1 s per image, 3.0 s at s = 1), and the whole notebook took about 4 h. Set `n_eval: 100` for a dry run of roughly 50 min; its images are reused by the full run.
+- **06:** with `milestone3.n_eval: 500`, the five DPM-Solver++ 20-step settings (2,500 images) took 3.2 h of generation in the reference run (about 5.1 s per image, 3.0 s at s = 1). The stock-SD and 10-step settings took another 1.9 h (11.5 s and 2.3 s per image). Set `n_eval: 100` for a dry run of roughly 50 min; its images are reused by the full run.
 
 ## Where artifacts live
 Large files never go into git. On Colab they live on Google Drive:
@@ -169,43 +169,85 @@ Guidance 1.0 runs one U-Net pass per step instead of two, which is why it's fast
 These results use 5 prompts and one seed, so the differences inside the guidance, scheduler and step sweeps are not statistically meaningful. Only the adapter-vs-baseline gap and the visual failure modes are firm findings. Milestone 3 adds FID and Inception Score on a larger set of COCO captions, several seeds per prompt, and a closer look at the adapter's off-distribution artifacts.
 
 ## Milestone 3: evaluation and analysis
-Notebook 06 generates one image for each of 500 held-out COCO captions, in five settings. The captions come from the 500 images the BERT adapter never trained on. The settings are CLIP at guidance s = 1, 3, 7.5 and 15, plus projected BERT at s = 7.5, all with DPM-Solver++ at 20 steps. Caption *i* uses seed 42 + *i* in every setting.
+Notebook 06 generates one image for each of 500 held-out COCO captions, under each of seven settings. The captions come from the 500 images the BERT adapter never trained on.
 
-Every image is scored with FID, KID and Inception Score against the other 4,498 real COCO val images, and with CLIP score (ViT-B/32). For FID and KID, generated images are JPEG-encoded at quality 95 to match the real photos. The "real photos" row scores the evaluation images' own photos the same way, which gives an approximate floor for these sample sizes.
+The settings are:
+- CLIP at guidance s = 1, 3, 7.5 and 15, and projected BERT at s = 7.5, all with DPM-Solver++ at 20 steps;
+- **stock Stable Diffusion 1.5** (PNDM, 50 steps, s = 7.5) as the "before" baseline;
+- DPM-Solver++ at 10 steps.
 
-The safety checker blacked out 33 captions in at least one setting, so every row is scored on the same 467 captions. The run used one Colab T4 (3.71 GB peak VRAM). All files are in [`outputs/milestone3/`](outputs/milestone3/).
+Caption *i* uses seed 42 + *i* in every setting.
 
-| Setting | FID ↓ | KID ×10³ ↓ | IS ↑ | CLIP score ↑ | s / image | NSFW-flagged |
-|---|---|---|---|---|---|---|
-| Real photos (same captions) | 77.64 | -0.29 ± 1.05 | 16.83 ± 1.65 | 30.68 ± 3.30 | – | 0 |
-| CLIP, s = 1 | 99.80 | 12.30 ± 4.04 | 11.94 ± 0.87 | 27.06 ± 3.21 | 2.96 | 2 |
-| CLIP, s = 3 | 81.91 | 1.75 ± 1.12 | 17.18 ± 2.46 | 30.61 ± 2.83 | 5.10 | 3 |
-| CLIP, s = 7.5 | 86.12 | 5.45 ± 2.22 | 17.15 ± 2.36 | 31.22 ± 2.88 | 5.09 | 1 |
-| CLIP, s = 15 | 87.66 | 7.19 ± 2.03 | 16.20 ± 1.74 | 31.33 ± 2.88 | 5.09 | 4 |
-| BERT → adapter, s = 7.5 | 120.13 | 30.11 ± 3.59 | 10.46 ± 1.28 | 27.09 ± 3.75 | 5.05 | 25 |
+Every image is scored with FID, KID and Inception Score against the other 4,498 real COCO val images, and with CLIP score (ViT-B/32). For FID and KID, generated images are JPEG-encoded at quality 95 to match the real photos. The "real photos" row scores the evaluation images' own photos the same way, which gives an approximate floor at this sample size.
+
+The safety checker blacked out 33 captions in at least one setting, so every row is scored on the same 467 captions. The run used one Colab T4. Peak VRAM was 6.19 GB, in the stock-SD (PNDM-50) run; the DPM-Solver++ runs peaked at 3.71 GB. All files are in [`outputs/milestone3/`](outputs/milestone3/).
+
+| Setting | Sampler | FID ↓ | KID ×10³ ↓ | IS ↑ | CLIP score ↑ | s / image | NSFW-flagged |
+|---|---|---|---|---|---|---|---|
+| Real photos (same captions) | – | 77.64 | -0.29 ± 1.05 | 16.83 ± 1.65 | 30.68 ± 3.30 | – | 0 |
+| Stock SD 1.5: PNDM-50, s = 7.5 | PNDM, 50 | 84.80 | 4.97 ± 2.47 | 17.34 ± 1.81 | 31.20 ± 2.83 | 11.49 | 0 |
+| CLIP, s = 1 | DPM++, 20 | 99.80 | 12.30 ± 4.04 | 11.94 ± 0.87 | 27.06 ± 3.21 | 2.96 | 2 |
+| CLIP, s = 3 | DPM++, 20 | 81.91 | 1.75 ± 1.12 | 17.18 ± 2.46 | 30.61 ± 2.83 | 5.10 | 3 |
+| CLIP, s = 7.5 | DPM++, 20 | 86.12 | 5.45 ± 2.22 | 17.15 ± 2.36 | 31.22 ± 2.88 | 5.09 | 1 |
+| CLIP, s = 15 | DPM++, 20 | 87.66 | 7.19 ± 2.03 | 16.20 ± 1.74 | 31.33 ± 2.88 | 5.09 | 4 |
+| CLIP, s = 7.5, 10 steps | DPM++, 10 | 85.56 | 5.79 ± 2.01 | 16.23 ± 1.76 | 31.04 ± 2.91 | 2.32 | 1 |
+| BERT → adapter, s = 7.5 | DPM++, 20 | 120.13 | 30.11 ± 3.59 | 10.46 ± 1.28 | 27.09 ± 3.75 | 5.05 | 25 |
 
 KID's ± is the std over 100 random subsets, IS's is over 10 splits, and CLIP score's is over captions. The NSFW count is the number of captions flagged in that setting before the shared subset was taken.
 
-**Paired CLIP-score differences against CLIP s = 7.5** (same captions and seeds; 2,000-resample bootstrap):
+**Paired CLIP-score differences against CLIP s = 7.5** (DPM++, 20 steps; same captions and seeds; 2,000-resample bootstrap):
 
-| Setting vs CLIP s = 7.5 | Mean CLIP-score difference | 95% CI | Captions where it scores higher |
+| Setting vs CLIP s = 7.5 (DPM++, 20) | Mean CLIP-score difference | 95% CI | Captions where it scores higher |
 |---|---|---|---|
+| Stock SD 1.5: PNDM-50, s = 7.5 | -0.02 | [-0.13, +0.10] | 53.1% |
 | CLIP, s = 1 | -4.16 | [-4.49, -3.83] | 12.8% |
 | CLIP, s = 3 | -0.60 | [-0.77, -0.43] | 37.5% |
 | CLIP, s = 15 | +0.11 | [-0.05, +0.27] | 52.9% |
+| CLIP, s = 7.5, 10 steps | -0.17 | [-0.31, -0.03] | 44.3% |
 | BERT → adapter, s = 7.5 | -4.13 | [-4.50, -3.77] | 16.1% |
 | Real photos (same captions) | -0.53 | [-0.79, -0.23] | 42.8% |
 
 ![Sensitivity: FID, KID and IS against guidance scale, and FID against CLIP score](outputs/milestone3/logs/sensitivity.png)
 
+### Stock SD 1.5 vs our tuned pipeline, and sampling steps
+The change from stock SD is shown in brackets ([`sd_default_vs_tuned.csv`](outputs/milestone3/logs/sd_default_vs_tuned.csv)):
+
+| Pipeline | FID | KID ×10³ | IS | CLIP score | s / image | Speed-up vs stock |
+|---|---|---|---|---|---|---|
+| Stock SD 1.5 (PNDM, 50 steps, s = 7.5) | 84.80 | 4.97 | 17.34 | 31.20 | 11.49 | 1.0× |
+| Tuned for alignment (DPM++, 20 steps, s = 7.5) | 86.12 (+1.32) | 5.45 (+0.48) | 17.15 (-0.19) | 31.22 (+0.02) | 5.09 | 2.3× |
+| Tuned for fidelity (DPM++, 20 steps, s = 3) | 81.91 (-2.89) | 1.75 (-3.22) | 17.18 (-0.16) | 30.61 (-0.59) | 5.10 | 2.3× |
+| Fast (DPM++, 10 steps, s = 7.5) | 85.56 (+0.77) | 5.79 (+0.81) | 16.23 (-1.11) | 31.04 (-0.15) | 2.32 | 4.9× |
+
+- **Same quality, 2.3× faster.**
+  - At stock SD's guidance, our DPM-Solver++ 20-step pipeline matches it on alignment (paired CLIP-score difference −0.02, CI [−0.13, +0.10]).
+  - Its KID difference (+0.48) is well inside either setting's ±2.2–2.5 spread.
+  - It runs in 5.09 s per image instead of 11.49 s. The improvement at s = 7.5 is speed, not image quality.
+- **Better fidelity when tuned for it.** At s = 3, the same pipeline beats stock SD on FID (−2.89) and KID (−3.22), still 2.3× faster, at a cost of 0.59 CLIP-score points.
+- **Sampling steps barely matter with DPM-Solver++.**
+  - FID is 85.56 at 10 steps, 86.12 at 20, and 84.80 for stock SD's 50 PNDM steps. The differences are small and don't fall with more steps.
+  - Going from 20 to 10 steps costs 0.17 CLIP-score points (CI excludes zero, but the effect is tiny) and halves the time again (2.32 s, 4.9× faster than stock).
+  - The 50-step row changes the sampler as well, so it isn't a clean steps-only comparison.
+
 ### Findings
-- **Guidance trades fidelity for alignment.** Image quality is best at s = 3: FID 81.91 and KID 1.75 ± 1.12, the closest of any setting to the real photos. It worsens as guidance rises (FID 86.12 at s = 7.5, 87.66 at s = 15). Alignment moves the other way: CLIP score at s = 3 is 0.60 below s = 7.5 (CI excludes zero). Going from 7.5 to 15 adds nothing (+0.11, CI includes zero) while costing image quality. Without guidance (s = 1), both suffer: FID 99.80 and CLIP score 4.16 lower.
+- **Guidance trades fidelity for alignment.**
+  - Image quality is best at s = 3: FID 81.91 and KID 1.75 ± 1.12, the closest of any setting to the real photos. It worsens as guidance rises (FID 86.12 at s = 7.5, 87.66 at s = 15).
+  - Alignment moves the other way: CLIP score at s = 3 is 0.60 below s = 7.5 (CI excludes zero). Going from 7.5 to 15 adds nothing (+0.11, CI includes zero) while costing image quality.
+  - Without guidance (s = 1), both suffer: FID 99.80 and a CLIP score 4.16 lower.
 - **Guided images out-score real photos on CLIP score.** At s = 7.5, generated images score 0.53 higher than the real photos of the same captions (CI excludes zero). Guidance pushes images toward whatever CLIP associates with the text, so CLIP score is not a ceiling set by real data. It has to be read alongside FID/KID.
-- **The BERT adapter is worst on every metric.** Its FID is 120.13 and KID 30.11, against 86.12 and 5.45 for CLIP at the same guidance. Its IS is 10.46 and its CLIP score is 4.13 below CLIP (CI −4.50 to −3.77), about the same as running CLIP without guidance. It also triggered the safety checker 25 times, against 1–4 for the CLIP settings, which is consistent with its artifact-heavy images. This confirms at n = 467 what Milestone 2 saw on 5 prompts.
-- **Visual comparison** ([`grid_eval_comparison.jpg`](outputs/milestone3/samples/grid_eval_comparison.jpg)). At s = 1, scenes are muddled and desaturated. s = 3 looks the most photographic. From s = 7.5, objects match the caption more literally, with rising contrast and saturation. BERT images keep the noise-like texture and oversaturation, and sometimes substitute objects: a "burgundy low-rider" becomes a box truck. Text on signs is garbled in every setting.
+- **The BERT adapter is worst on every metric.**
+  - Its FID is 120.13 and KID 30.11, against 86.12 and 5.45 for CLIP at the same guidance. Its IS is 10.46.
+  - Its CLIP score is 4.13 below CLIP (CI −4.50 to −3.77), about the same as running CLIP without guidance.
+  - It triggered the safety checker 25 times, against 0–4 for the CLIP settings, which is consistent with its artifact-heavy images.
+  - This confirms at n = 467 what Milestone 2 saw on 5 prompts.
+- **Visual comparison** ([`grid_eval_comparison.jpg`](outputs/milestone3/samples/grid_eval_comparison.jpg)):
+  - At s = 1, scenes are muddled and desaturated; s = 3 looks the most photographic.
+  - From s = 7.5, objects match the caption more literally, with rising contrast and saturation.
+  - BERT images keep the noise-like texture and oversaturation, and sometimes substitute objects: a "burgundy low-rider" becomes a box truck.
+  - Text on signs is garbled in every setting.
 
 ### Alignment probes
-Each of the 11 probe prompts targets one skill. Each ran with 4 seeds and both encoders at s = 7.5. The table shows CLIP score as mean ± std over the seeds.
+Each of the 11 probe prompts targets one skill. Each ran with 4 seeds and both encoders at s = 7.5 (DPM++, 20 steps). The table shows CLIP score as mean ± std over the seeds.
 
 | Category | Probe | CLIP | BERT → adapter | Gap |
 |---|---|---|---|---|
@@ -221,11 +263,12 @@ Each of the 11 probe prompts targets one skill. Each ran with 4 seeds and both e
 | style | t1_watercolor | 34.78 ± 1.24 | 21.16 ± 2.38 | +13.62 |
 | style | t2_pixel_art | 33.63 ± 0.60 | 27.54 ± 2.75 | +6.09 |
 
-CLIP scores higher on all 11 probes. The clearest gaps are style (watercolor +13.62, pixel art +6.09) and the two-object colour prompt (+6.84). With 4 seeds, the small gaps (a1, a3) fall within seed-to-seed spread. Grids for each category are in [`outputs/milestone3/samples/`](outputs/milestone3/samples/). The rubric labels (objects, attributes, count, spatial relation, style, artifacts) go in [`probe_labels.csv`](outputs/milestone3/logs/probe_labels.csv), which hasn't been filled in yet.
+- **CLIP scores higher on all 11 probes.** The clearest gaps are style (watercolor +13.62, pixel art +6.09) and the two-object colour prompt (+6.84). With 4 seeds, the small gaps (a1, a3) fall within seed-to-seed spread.
+- **Files:** grids for each category are in [`outputs/milestone3/samples/`](outputs/milestone3/samples/). The rubric labels (objects, attributes, count, spatial relation, style, artifacts) go in [`probe_labels.csv`](outputs/milestone3/logs/probe_labels.csv), which hasn't been filled in yet.
 
 ### Limits
 - **Sample size:** FID at n = 467 is biased upward, so these values are comparable only with each other and with the real-photo row, not with published FID-30k numbers. KID is unbiased at this size.
-- **Seeds:** each setting uses one seed per caption. The sweep's paired design controls for caption and noise, but not for seed-to-seed variance within a setting.
+- **Seeds:** each setting uses one seed per caption. The paired design controls for caption and noise, but not for seed-to-seed variance within a setting.
 - **Inception Score** uses ImageNet classes and is a weak measure for COCO scenes. It is reported for completeness.
 - **The adapter's safety flags** (25) shrink the shared subset more than any other setting. The dropped captions are likely among BERT's worst images, so dropping them probably makes BERT's scores look slightly better, not worse.
 
