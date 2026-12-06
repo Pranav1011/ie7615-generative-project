@@ -283,7 +283,7 @@ Each of the 11 probe prompts targets one skill. Each ran with 4 seeds and both e
 | **All 11 probes** | **CLIP** | **34/44** | **9/20** | **3/8** | **6/16** | **8/8** | **0/44** |
 | **All 11 probes** | **BERT → adapter** | **11/44** | **1/20** | **4/8** | **1/16** | **0/8** | **38/44** |
 
-Each of the 88 probe images was labeled 1/0 on the rubric items its prompt tests; items it doesn't test are left out (– in the table). **The labels were assigned by an LLM (Claude) from visual inspection of the probe grids, not by a human annotator.** They are a structured qualitative check, not a measured benchmark. Every label and its one-line reason is in [`probe_labels.csv`](outputs/milestone3/logs/probe_labels.csv), and the counts in [`probe_label_summary.csv`](outputs/milestone3/logs/probe_label_summary.csv).
+Each of the 88 probe images was labeled 1/0 on the rubric items its prompt tests; items it doesn't test are left out (– in the table). **The labels were assigned by an LLM (Claude) from visual inspection of the probe grids, then reviewed against the images by a team member, who reached the same conclusions.** They are a structured qualitative check, not a measured benchmark. Every label and its one-line reason is in [`probe_labels.csv`](outputs/milestone3/logs/probe_labels.csv), and the counts in [`probe_label_summary.csv`](outputs/milestone3/logs/probe_label_summary.csv).
 
 - **CLIP draws the right objects in 34/44 images, but binds attributes correctly in only 9/20 and gets spatial relations right in 6/16.**
   - Attribute binding is the clearest failure: "a red cube on top of a blue sphere" never shows a blue sphere (0/4), and colour moves to the wrong object on "a yellow car next to a green bicycle".
