@@ -1,0 +1,256 @@
+"""CPU tests for the live demo engine and its Gradio wrapper. No model downloads."""
+
+import json
+from types import SimpleNamespace
+
+import pytest
+import torch
+from PIL import Image
+
+from src import demo
+from src.sweeps import LazyBertEmbeds
+from src.utils import load_config
+
+
+class _FakePipe:
+    def __init__(self, flag_nsfw=False, tokenizer=None):
+        from diffusers import DPMSolverMultistepScheduler
+
+        self.device = torch.device("cpu")
+        self.unet = SimpleNamespace(dtype=torch.float32)
+        self.scheduler = DPMSolverMultistepScheduler()
+        self.calls, self.flag_nsfw = [], flag_nsfw
+        if tokenizer is not None:
+            self.tokenizer = tokenizer
+
+    def __call__(self, **kw):
+        self.calls.append(kw)
+        return SimpleNamespace(images=[Image.new("RGB", (32, 32), (kw["generator"].initial_seed() % 255, 0, 0))],
+                               nsfw_content_detected=[self.flag_nsfw])
+
+
+class _FakeBertEncoder:
+    def __init__(self):
+        self.texts = []
+
+    def encode_prompts(self, texts):
+        self.texts += list(texts)
+        return torch.zeros(len(texts), 77, 768)
+
+
+class _FakeScorer:
+    def __init__(self):
+        self.calls = 0
+
+    def score(self, images, texts):
+        self.calls += 1
+        return [30.0 + len(texts[0]) / 100]
+
+
+@pytest.fixture
+def cfg():
+    return load_config()
+
+
+def _engine(cfg, tmp_path, pipe=None, save=False, **kw):
+    cfg["demo"]["save_outputs"] = save
+    bert_enc = _FakeBertEncoder()
+    bert = LazyBertEmbeds(cfg, tmp_path / "missing.pt", encoder=bert_enc)
+    eng = demo.DemoEngine(cfg, {"demo_outputs": tmp_path / "demo", "bert_adapter_ckpt": tmp_path / "missing.pt"},
+                          pipe=pipe or _FakePipe(**kw), bert=bert, scorer=_FakeScorer())
+    return eng, bert_enc
+
+
+def test_clip_generation_uses_prompt_preset_and_negative(cfg, tmp_path):
+    eng, _ = _engine(cfg, tmp_path)
+    r = eng.generate("  a corgi on a beach  ", negative_prompt="blurry", seed=7)
+    call = eng.pipe().calls[0]
+    p = cfg["demo"]["presets"][cfg["demo"]["default_preset"]]
+    assert call["prompt"] == "a corgi on a beach" and call["negative_prompt"] == "blurry"
+    assert call["num_inference_steps"] == p["steps"] and call["guidance_scale"] == p["guidance_scale"]
+    assert eng.pipe()._ie7615_scheduler == p["scheduler"]
+    assert r.info["seed"] == 7 and call["generator"].initial_seed() == 7
+    assert r.info["clip_score"] is not None and r.warnings == []
+
+
+def test_bert_generation_uses_embeddings_for_prompt_and_negative(cfg, tmp_path):
+    eng, bert_enc = _engine(cfg, tmp_path)
+    r = eng.generate("a red bird", encoder="bert_projected", negative_prompt="", seed=3)
+    call = eng.pipe().calls[0]
+    assert "prompt" not in call and call["prompt_embeds"].shape == (1, 77, 768)
+    assert "negative_prompt_embeds" in call and bert_enc.texts == ["a red bird", ""]
+    assert r.info["encoder"] == "bert_projected"
+
+
+def test_explicit_settings_override_the_preset(cfg, tmp_path):
+    eng, _ = _engine(cfg, tmp_path)
+    eng.generate("x", preset="Stock SD 1.5", steps=12, seed=1)
+    call = eng.pipe().calls[0]
+    assert call["num_inference_steps"] == 12 and eng.pipe()._ie7615_scheduler == "pndm"
+    eng.generate("x", preset="Realistic", seed=1)
+    assert eng.pipe().calls[1]["guidance_scale"] == 3.0
+
+
+def test_random_seed_is_recorded_and_both_mode_shares_it(cfg, tmp_path):
+    eng, _ = _engine(cfg, tmp_path)
+    results = eng.run("a cat", mode="Both, side by side", seed=-1)
+    seeds = [c["generator"].initial_seed() for c in eng.pipe().calls]
+    assert len(results) == 2 and seeds[0] == seeds[1] == results[0].info["seed"] == results[1].info["seed"]
+    assert [r.info["encoder"] for r in results] == ["clip", "bert_projected"]
+
+
+@pytest.mark.parametrize("kwargs, message", [
+    ({"prompt": "   "}, "Type a prompt"),
+    ({"prompt": "x", "guidance": 50}, "Guidance scale"),
+    ({"prompt": "x", "steps": 500}, "Steps must"),
+    ({"prompt": "x", "scheduler": "lms"}, "Unknown sampler"),
+    ({"prompt": "x", "preset": "Ultra"}, "Unknown preset"),
+])
+def test_bad_requests_raise_readable_errors(cfg, tmp_path, kwargs, message):
+    eng, _ = _engine(cfg, tmp_path)
+    with pytest.raises(demo.DemoInputError, match=message):
+        eng.generate(**kwargs)
+    assert eng.pipe().calls == []
+
+
+@pytest.mark.parametrize("raw, expected", [(None, -1), ("", -1), (-1, -1), ("-5", -1), (42, 42), ("7", 7), (3.0, 3),
+                                           (2**32 - 1, 2**32 - 1)])
+def test_parse_seed_accepts(raw, expected):
+    assert demo.parse_seed(raw) == expected
+
+
+@pytest.mark.parametrize("raw", ["abc", 1.5, 2**32, 1e30, float("nan")])
+def test_parse_seed_rejects_with_message(raw):
+    with pytest.raises(demo.DemoInputError, match="Seed"):
+        demo.parse_seed(raw)
+
+
+def test_long_and_bad_inputs_from_the_api_return_messages(cfg, tmp_path):
+    eng, _ = _engine(cfg, tmp_path)
+    _, md, _ = demo.handle_request(eng, "x" * (demo.MAX_PROMPT_CHARS + 1), "", "CLIP", "Prompt-faithful", 7.5, 20,
+                                   "dpm", -1, [])
+    assert "under" in md
+    _, md, _ = demo.handle_request(eng, "a cat", "y" * (demo.MAX_PROMPT_CHARS + 1), "CLIP", "Prompt-faithful", 7.5,
+                                   20, "dpm", -1, [])
+    assert "negative prompt" in md
+    _, md, _ = demo.handle_request(eng, "a cat", "", "CLIP", "Prompt-faithful", 7.5, 20, "dpm", "abc", [])
+    assert "Seed" in md
+    assert eng.pipe().calls == []
+
+
+def test_nsfw_flag_warns_and_skips_scoring(cfg, tmp_path):
+    eng, _ = _engine(cfg, tmp_path, flag_nsfw=True)
+    r = eng.generate("a beach", seed=1)
+    assert r.info["nsfw_flagged"] and r.info["clip_score"] is None and eng.scorer().calls == 0
+    assert any("safety checker" in w for w in r.warnings)
+    assert "flagged" in demo.caption(r)
+
+
+def test_long_prompt_warning(cfg, tmp_path):
+    tok = lambda text: SimpleNamespace(input_ids=list(range(len(text.split()) + 2)))
+    eng, _ = _engine(cfg, tmp_path, tokenizer=tok)
+    r = eng.generate(" ".join(["word"] * 100), seed=1)
+    assert any("77" in w for w in r.warnings)
+    assert eng.generate("short prompt", seed=1).warnings == []
+
+
+def test_outputs_are_saved_with_sidecars(cfg, tmp_path):
+    eng, _ = _engine(cfg, tmp_path, save=True)
+    r = eng.generate("a blue bird on a red mailbox", seed=5)
+    png = tmp_path / "demo" / r.info["path"]
+    meta = json.loads(png.with_suffix(".json").read_text())
+    assert png.exists() and meta["seed"] == 5 and meta["prompt"] == "a blue bird on a red mailbox"
+
+
+def test_handle_request_returns_message_on_error_and_keeps_history(cfg, tmp_path):
+    eng, _ = _engine(cfg, tmp_path)
+    items, md, hist = demo.handle_request(eng, "a cat", "", "Both, side by side", "Prompt-faithful", 7.5, 20, "dpm",
+                                          -1, [])
+    assert len(items) == 2 and "CLIP score" in md and len(hist) == 2
+    items2, md2, hist2 = demo.handle_request(eng, "", "", "CLIP", "Prompt-faithful", 7.5, 20, "dpm", -1, hist)
+    assert items2 == [] and "Type a prompt" in md2 and hist2 == hist
+
+
+def test_generations_never_overlap_across_threads(cfg, tmp_path):
+    import threading
+    import time as _time
+
+    class SlowPipe(_FakePipe):
+        def __init__(self):
+            super().__init__()
+            self.active = self.max_active = 0
+            self.guard = threading.Lock()
+
+        def __call__(self, **kw):
+            with self.guard:
+                self.active += 1
+                self.max_active = max(self.max_active, self.active)
+            _time.sleep(0.05)
+            with self.guard:
+                self.active -= 1
+            return super().__call__(**kw)
+
+    pipe = SlowPipe()
+    eng, _ = _engine(cfg, tmp_path, pipe=pipe)
+    threads = [threading.Thread(target=eng.generate, args=("a cat",), kwargs={"seed": i, "preset": pr})
+               for i, pr in enumerate(["Fast", "Stock SD 1.5", "Realistic", "Fast"])]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(pipe.calls) == 4 and pipe.max_active == 1
+
+
+def test_preset_is_recorded_as_custom_after_manual_changes(cfg, tmp_path):
+    eng, _ = _engine(cfg, tmp_path)
+    assert eng.generate("x", preset="Realistic", seed=1).info["preset"] == "Realistic"
+    assert eng.generate("x", preset="Realistic", guidance=12, seed=1).info["preset"] == "custom"
+    assert eng.generate("x", preset="Realistic", guidance=3.0, steps=20, scheduler="dpm", seed=1).info["preset"] == \
+        "Realistic"
+
+
+def test_bert_mode_counts_bert_tokens(cfg, tmp_path):
+    clip_tok = lambda text: SimpleNamespace(input_ids=list(range(10)))          # always short for CLIP
+    bert_tok = lambda text: SimpleNamespace(input_ids=list(range(120)))         # always long for BERT
+    eng, bert_enc = _engine(cfg, tmp_path, tokenizer=clip_tok)
+    bert_enc.bert = SimpleNamespace(tokenizer=bert_tok)
+    assert eng.generate("a prompt", seed=1).warnings == []
+    w = eng.generate("a prompt", encoder="bert_projected", seed=1).warnings
+    assert any("BERT tokens" in x for x in w)
+
+
+def test_unexpected_errors_become_messages(cfg, tmp_path):
+    class BrokenPipe(_FakePipe):
+        def __call__(self, **kw):
+            raise RuntimeError("CUDA out of memory. Tried to allocate 2 GiB")
+
+    eng, _ = _engine(cfg, tmp_path, pipe=BrokenPipe())
+    items, md, hist = demo.handle_request(eng, "a cat", "", "CLIP", "Prompt-faithful", 7.5, 20, "dpm", 1, ["old"])
+    assert items == [] and "Generation failed" in md and "out of memory" in md and hist == ["old"]
+
+
+def test_saves_in_the_same_second_do_not_collide(cfg, tmp_path):
+    eng, _ = _engine(cfg, tmp_path, save=True)
+    a = eng.generate("same prompt", seed=7).info["path"]
+    b = eng.generate("same prompt", seed=7).info["path"]
+    assert a != b and len(list((tmp_path / "demo").glob("*.png"))) == 2
+
+
+def test_config_presets_are_valid(cfg):
+    from src.generate import SCHEDULERS
+
+    d = cfg["demo"]
+    assert d["default_preset"] in d["presets"]
+    for p in d["presets"].values():
+        assert p["scheduler"] in SCHEDULERS
+        assert d["guidance_range"][0] <= p["guidance_scale"] <= d["guidance_range"][1]
+        assert d["steps_range"][0] <= p["steps"] <= d["steps_range"][1]
+    probes = {p["prompt"].lower() for p in cfg["milestone3"]["probe_prompts"]}
+    assert not probes & {e.lower() for e in d["example_prompts"]}
+
+
+def test_gradio_app_builds(cfg, tmp_path):
+    pytest.importorskip("gradio")
+    eng, _ = _engine(cfg, tmp_path)
+    app = demo.build_app(eng)
+    assert app is not None and hasattr(app, "launch")

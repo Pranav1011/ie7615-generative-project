@@ -28,6 +28,8 @@ paths:
   milestone3_samples: outputs/milestone3/samples
   milestone3_logs: outputs/milestone3/logs
   milestone3_features: outputs/milestone3/features
+  # Live-demo generations (with JSON sidecars), under the artifact root (Drive on Colab).
+  demo_outputs: outputs/demo
   bert_adapter_ckpt: checkpoints/bert_to_clip_adapter.pt
 
 data:
@@ -147,6 +149,34 @@ milestone3:
     - {id: t2_pixel_art, category: style, prompt: "a city street at night, pixel art"}
     - {id: r1_coco_zebra, category: real caption, prompt: Herd of zebra grazing on dried grasses in open field.}
     - {id: r2_coco_train, category: real caption, prompt: A train traveling down tracks next to a brick building.}
+
+demo:
+  # Presets come from the Milestone 3 results: s = 3 gave the best FID/KID; s = 7.5 matched stock
+  # SD's alignment at 2.3x its speed (s = 15 adds +0.11, CI spans 0); DPM-Solver++ 10 steps was
+  # 4.9x faster than stock at -0.17 CLIP score vs 20 steps; "Stock SD 1.5" is the model as shipped.
+  presets:
+    Prompt-faithful: {guidance_scale: 7.5, scheduler: dpm, steps: 20}
+    Realistic: {guidance_scale: 3.0, scheduler: dpm, steps: 20}
+    Fast: {guidance_scale: 7.5, scheduler: dpm, steps: 10}
+    Stock SD 1.5: {guidance_scale: 7.5, scheduler: pndm, steps: 50}
+  default_preset: Prompt-faithful
+  guidance_range: [1.0, 20.0]
+  steps_range: [5, 50]      # 50 = stock SD; caps one request's GPU time on a shared public link
+  score_images: true        # CLIP score (ViT-B/32) for every demo image
+  save_outputs: true        # keep each image + JSON sidecar under paths.demo_outputs
+  # Rehearsal prompts. None of them is an eval caption or a probe prompt. Some
+  # deliberately hit known limits (counting, left/right, text in images).
+  example_prompts:
+    - a corgi wearing sunglasses on a beach at sunset
+    - an astronaut riding a horse on the moon, digital art
+    - a bowl of ramen with chopsticks, top-down photo
+    - a cozy wooden cabin in a snowy forest at night, oil painting
+    - a robot reading a book in an old library
+    - a blue bird sitting on a red mailbox
+    - two red apples and one green pear on a wooden table
+    - a giraffe standing to the right of an elephant
+    - a street sign that says OPEN 24 HOURS
+    - a futuristic city skyline at dusk, watercolor painting
 
 # Milestone 1 prompts: 2 real COCO val captions, then 3 custom prompts of
 # increasing complexity (single object -> multi-object + spatial -> style).

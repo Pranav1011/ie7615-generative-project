@@ -19,6 +19,7 @@ src/
   sweeps.py                  Milestone 2 sweeps (CLIP vs BERT, guidance, scheduler, steps), resumable
   metrics.py                 CLIP score (ViT-B/32) and per-setting summaries
   evaluation.py              Milestone 3: held-out eval set, FID / KID / IS (torch-fidelity), paired bootstrap, probes, plots
+  demo.py                    Live demo: DemoEngine (CLIP / projected BERT / side by side, presets, CLIP score) + Gradio app
 notebooks/
   00_colab_setup.ipynb       mount Drive, clone repo, install, GPU + version check
   01_data_prep.ipynb         download, clean, EDA, manifest + 512px cache to Drive
@@ -26,7 +27,8 @@ notebooks/
   03_baseline_generation.ipynb  5 prompts -> images, grid, prompts.json
   04_bert_projection_training.ipynb  train the BERT -> CLIP adapter, compare it to baselines
   05_milestone2_sweeps.ipynb  100 seeded generations + CLIP score, plots, results zip
-  06_milestone3_evaluation.ipynb  FID / KID / IS + CLIP score on 500 held-out captions x 5 settings, probes, plots, results zip
+  06_milestone3_evaluation.ipynb  FID / KID / IS + CLIP score on 500 held-out captions x 7 settings, probes, plots, results zip
+  07_demo.ipynb              live Gradio demo with a public share link, plus a rehearsal grid of unseen prompts
 docs/proposal.md             1-page Milestone 1 proposal
 outputs/milestone1_samples/  committed Milestone 1 images + logs (small files only)
 tests/                       fast CPU tests (no model downloads)
@@ -36,7 +38,7 @@ tests/                       fast CPU tests (no model downloads)
 1. In Colab, go to **File → Open notebook → GitHub**, paste this repo's URL and open `notebooks/00_colab_setup.ipynb`.
 2. Under **Runtime → Change runtime type**, choose **GPU** (a T4 is enough).
 3. Run all cells. The first cell of every notebook mounts Drive, clones or pulls the repo to `/content/ie7615-generative-project` and installs `requirements.txt`, so each notebook also runs standalone.
-4. Run the notebooks in order: **00 → 01 → 02 → 03** for Milestone 1, then **04 → 05** for Milestone 2, then **06** for Milestone 3. Notebook 04 needs the manifest from 01, and 05 and 06 need the adapter checkpoint from 04. Every step skips work whose output already exists, so it's safe to rerun cells or restart the runtime.
+4. Run the notebooks in order: **00 → 01 → 02 → 03** for Milestone 1, then **04 → 05** for Milestone 2, then **06** for Milestone 3. **07** runs the live demo. Notebook 04 needs the manifest from 01, and 05 and 06 need the adapter checkpoint from 04. Every step skips work whose output already exists, so it's safe to rerun cells or restart the runtime.
 5. **Don't save notebooks back to GitHub from Colab.** That commits all their outputs. Change code locally, and put new settings or paths in `configs/config.yaml`, never in notebook cells.
 
 **Private repo?** Add a Colab secret named `GITHUB_TOKEN` (key icon in the left sidebar) holding a fine-grained, read-only token for this repo. The setup cell uses it for clone and pull, and it never saves the token to `.git/config`.
@@ -298,6 +300,34 @@ Each of the 88 probe images was labeled 1/0 on the rubric items its prompt tests
 - **Seeds:** each setting uses one seed per caption. The paired design controls for caption and noise, but not for seed-to-seed variance within a setting.
 - **Inception Score** uses ImageNet classes and is a weak measure for COCO scenes. It is reported for completeness.
 - **The adapter's safety flags** (25) shrink the shared subset more than any other setting. The dropped captions are likely among BERT's worst images, so dropping them probably makes BERT's scores look slightly better, not worse.
+
+## Live demo
+Notebook 07 opens a Gradio app on a Colab T4 and prints a public `https://….gradio.live` link.
+- **What you type:** any prompt, an optional negative prompt, the text encoder, and a preset or your own guidance, steps, sampler and seed. The encoder can be CLIP (native), BERT through our adapter, or both side by side with the same seed.
+- **What you get:** the image(s), each with its CLIP score (ViT-B/32), generation time and exact settings, plus a strip of the session's images.
+
+Every image is saved with a JSON sidecar to `outputs/demo/` on Drive.
+
+| Preset | Settings | Why (Milestone 3) |
+|---|---|---|
+| Prompt-faithful (default) | DPM-Solver++, 20 steps, s = 7.5 | Matches stock SD's alignment (−0.02, CI spans 0) at 2.3× its speed; s = 15 adds nothing significant |
+| Realistic | DPM-Solver++, 20 steps, s = 3 | Best FID/KID |
+| Fast | DPM-Solver++, 10 steps, s = 7.5 | 4.9× faster than stock; −0.17 CLIP score vs 20 steps |
+| Stock SD 1.5 | PNDM, 50 steps, s = 7.5 | The model as shipped |
+
+**Expect failures** on counting beyond two, left/right relations, colour binding across two objects, and text inside images (see the Milestone 3 probes).
+
+**How it behaves:**
+- **Bad input:** an empty prompt or an out-of-range setting returns a message instead of an error.
+- **Long prompts:** prompts longer than CLIP's 77 tokens get a truncation warning.
+- **Safety checker:** if it blacks out an image, the demo says so and suggests another seed.
+
+**Running it:**
+- **Speed:** about 5 s per image after a 1–2 minute warm-up; side by side takes about 10 s.
+- **Access:** the share link is open to anyone who has it, unless you add a Colab secret `DEMO_PASSWORD`. Then the demo asks for username `demo` and that password.
+- **Rehearsal:** the cell before the launch renders the 10 example prompts in `demo.example_prompts`, none of which were used in evaluation, so the team can check them before going live.
+
+The engine is UI-free and unit-tested on CPU with a fake pipeline (`tests/test_demo.py`). The app itself was driven over HTTP on localhost with that pipeline.
 
 ## Local development (optional, CPU only)
 ```bash

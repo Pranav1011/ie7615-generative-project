@@ -121,6 +121,7 @@ def get_paths(cfg: dict) -> dict[str, Path]:
         "milestone3_samples": root / p["milestone3_samples"],
         "milestone3_logs": root / p["milestone3_logs"],
         "milestone3_features": root / p["milestone3_features"],
+        "demo_outputs": root / p["demo_outputs"],
         "bert_adapter_ckpt": root / p["bert_adapter_ckpt"],
     }
     for key, path in paths.items():
