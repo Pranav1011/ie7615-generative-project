@@ -217,3 +217,35 @@ def make_image_grid(
         for j, line in enumerate(wrapped[i] if wrapped else []):
             draw.text((x, y + cell_size + 4 + j * line_h), line, fill="black", font=font)
     return grid
+
+
+TORCHAO_MIN_FOR_PEFT = "0.16.0"
+
+
+def ensure_compatible_torchao(run=None) -> str:
+    """Remove a too-old torchao so peft can load LoRA adapters. Returns what it did.
+
+    peft 0.21 raises ImportError as soon as it finds torchao older than 0.16. Colab ships
+    0.10, and this project never uses torchao, so uninstalling it is the least invasive fix.
+    peft doesn't cache that failed check, so this works without restarting the runtime as
+    long as it runs before the first LoRA is created or loaded.
+    """
+    import importlib
+    import importlib.util
+    import subprocess
+    import sys
+    from importlib import metadata
+
+    from packaging.version import Version
+
+    if importlib.util.find_spec("torchao") is None:
+        return "torchao not installed"
+    try:
+        found = metadata.version("torchao")
+    except metadata.PackageNotFoundError:
+        return "torchao not installed"
+    if Version(found) >= Version(TORCHAO_MIN_FOR_PEFT):
+        return f"torchao {found} is compatible"
+    (run or subprocess.run)([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchao"], check=True)
+    importlib.invalidate_caches()
+    return f"removed torchao {found} (peft needs >= {TORCHAO_MIN_FOR_PEFT}; this project doesn't use torchao)"

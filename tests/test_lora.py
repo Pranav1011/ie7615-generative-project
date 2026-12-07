@@ -240,3 +240,21 @@ def test_lora_config_is_sane():
     assert lc["rank"] > 0 and lc["alpha"] > 0 and 0 <= lc["caption_dropout"] < 1
     assert lc["save_every"] <= lc["max_steps"] and lc["timing_steps"] < lc["max_steps"]
     assert set(lc["target_modules"]) <= {"to_q", "to_k", "to_v", "to_out.0"}
+
+
+def test_ensure_compatible_torchao(monkeypatch):
+    import importlib.util
+    from importlib import metadata
+
+    from src import utils
+
+    calls = []
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: None if name == "torchao" else object())
+    assert utils.ensure_compatible_torchao(run=calls.append) == "torchao not installed" and calls == []
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: object())
+    monkeypatch.setattr(metadata, "version", lambda name: "0.10.0")
+    msg = utils.ensure_compatible_torchao(run=lambda cmd, check: calls.append(cmd))
+    assert msg.startswith("removed torchao 0.10.0") and calls and calls[0][-1] == "torchao"
+    calls.clear()
+    monkeypatch.setattr(metadata, "version", lambda name: "0.18.0")
+    assert "compatible" in utils.ensure_compatible_torchao(run=lambda cmd, check: calls.append(cmd)) and calls == []
