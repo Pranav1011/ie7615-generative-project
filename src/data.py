@@ -265,3 +265,85 @@ def prepare_manifest(cfg: dict, paths: dict[str, Path], force: bool = False) -> 
     save_manifest(records, paths["manifest"])
     save_json(stats, stats_path, add_env=True)
     return records, stats
+
+
+# ---------------------------------------------------------------- COCO train2017 subset (LoRA training data)
+
+
+def _fetch_image(url: str, dest: Path, retries: int = 3, timeout: int = 30) -> bool:
+    """Download one image to dest (via dest.part), check it decodes, retry on failure. Quiet."""
+    from PIL import Image
+
+    import time
+
+    if dest.exists() and dest.stat().st_size > 0:
+        return True
+    tmp = dest.with_name(dest.name + ".part")
+    for attempt in range(retries):
+        try:
+            r = requests.get(url, timeout=timeout)
+            if 400 <= r.status_code < 500:
+                return False  # missing or forbidden: retrying won't help
+            r.raise_for_status()
+            tmp.write_bytes(r.content)
+            with Image.open(tmp) as im:
+                im.verify()
+            tmp.replace(dest)
+            return True
+        except Exception:
+            tmp.unlink(missing_ok=True)
+            time.sleep(2**attempt)  # back off: 1 s, 2 s, 4 s
+    return False
+
+
+def prepare_train_subset(cfg: dict, paths: dict[str, Path], n: int | None = None, workers: int = 16,
+                         force: bool = False) -> list[dict]:
+    """A seeded subset of COCO train2017 for LoRA training, cached as 512x512 crops like the val images.
+
+    The captions come from the annotations zip we already download for val. Only the
+    chosen images are fetched, one by one, from images.cocodataset.org. An image that
+    can't be downloaded or decoded is left out. These images are disjoint from val2017,
+    so the eval captions and the FID reference stay untouched.
+    """
+    import random
+    from concurrent.futures import ThreadPoolExecutor
+
+    from .preprocess import cache_resized, cached_path
+
+    from .utils import load_json, save_json
+
+    d, n = cfg["data"], n or cfg["lora"]["n_train_images"]
+    settings = {"n": n, "seed": cfg["seed"], "min_words": d["min_words"], "max_words": d["max_words"],
+                "cache_rel_dir": cfg["paths"]["train_cache"]}
+    settings_path = paths["train_manifest"].with_suffix(".settings.json")
+    if paths["train_manifest"].exists() and settings_path.exists() and not force:
+        if load_json(settings_path) == settings:
+            records = load_manifest(paths["train_manifest"])
+            print(f"[skip] train manifest has {len(records)} images (built with the same settings)")
+            return records
+        print("[rebuild] train subset settings changed")
+    cap_path = paths["annotations"] / d["train_captions_file"]
+    if not cap_path.exists():
+        ann_name = Path(d["annotations_zip"]).name
+        ann_zip = download(f"{d['base_url'].rstrip('/')}/{d['annotations_zip']}", paths["raw"] / ann_name,
+                           md5=(d.get("md5") or {}).get(ann_name))
+        safe_extract(ann_zip, paths["annotations"].parent, members=[f"annotations/{d['train_captions_file']}"])
+    all_records, _ = build_manifest(cap_path, cfg["paths"]["train_cache"], d["min_words"], d["max_words"])
+    all_records.sort(key=lambda r: r["image_id"])
+    random.Random(cfg["seed"]).shuffle(all_records)
+    chosen = all_records[:n]
+
+    src = Path(paths["train_originals"])
+    src.mkdir(parents=True, exist_ok=True)
+    base = f"{d['base_url'].rstrip('/')}/{d['train_images_dir']}"
+    todo = [r for r in chosen if not cached_path(r, paths["root"]).exists()]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        ok = list(tqdm(pool.map(lambda r: _fetch_image(f"{base}/{r['file_name']}", src / r["file_name"]), todo),
+                       total=len(todo), desc="train2017 images"))
+    print(f"downloaded {sum(ok)} of {len(todo)} missing images")
+    print(cache_resized(chosen, src, paths["root"], size=cfg["image"]["size"], quality=cfg["image"]["jpeg_quality"]))
+    records = [r for r in chosen if cached_path(r, paths["root"]).exists()]
+    save_manifest(records, paths["train_manifest"])
+    save_json(settings, settings_path)
+    print(f"train subset: {len(records)} of {n} images cached")
+    return records

@@ -20,6 +20,7 @@ src/
   metrics.py                 CLIP score (ViT-B/32) and per-setting summaries
   evaluation.py              Milestone 3: held-out eval set, FID / KID / IS (torch-fidelity), paired bootstrap, probes, plots
   demo.py                    Live demo: DemoEngine (CLIP / projected BERT / side by side, presets, CLIP score) + Gradio app
+  lora.py                    LoRA fine-tuning of the SD 1.5 U-Net on COCO train2017 (resumable), load/toggle helpers
 notebooks/
   00_colab_setup.ipynb       mount Drive, clone repo, install, GPU + version check
   01_data_prep.ipynb         download, clean, EDA, manifest + 512px cache to Drive
@@ -29,6 +30,7 @@ notebooks/
   05_milestone2_sweeps.ipynb  100 seeded generations + CLIP score, plots, results zip
   06_milestone3_evaluation.ipynb  FID / KID / IS + CLIP score on 500 held-out captions x 7 settings, probes, plots, results zip
   07_demo.ipynb              live Gradio demo with a public share link, plus a rehearsal grid of unseen prompts
+  08_lora_training.ipynb     LoRA fine-tune on 5,000 COCO train2017 images: timing run, full run, previews, loss curve
 docs/proposal.md             1-page Milestone 1 proposal
 outputs/milestone1_samples/  committed Milestone 1 images + logs (small files only)
 tests/                       fast CPU tests (no model downloads)
@@ -38,7 +40,7 @@ tests/                       fast CPU tests (no model downloads)
 1. In Colab, go to **File → Open notebook → GitHub**, paste this repo's URL and open `notebooks/00_colab_setup.ipynb`.
 2. Under **Runtime → Change runtime type**, choose **GPU** (a T4 is enough).
 3. Run all cells. The first cell of every notebook mounts Drive, clones or pulls the repo to `/content/ie7615-generative-project` and installs `requirements.txt`, so each notebook also runs standalone.
-4. Run the notebooks in order: **00 → 01 → 02 → 03** for Milestone 1, then **04 → 05** for Milestone 2, then **06** for Milestone 3. **07** runs the live demo. Notebook 04 needs the manifest from 01, and 05 and 06 need the adapter checkpoint from 04. Every step skips work whose output already exists, so it's safe to rerun cells or restart the runtime.
+4. Run the notebooks in order: **00 → 01 → 02 → 03** for Milestone 1, then **04 → 05** for Milestone 2, then **06** for Milestone 3. **07** runs the live demo. **08** trains the LoRA (our enhanced model). Notebook 04 needs the manifest from 01, and 05 and 06 need the adapter checkpoint from 04. Every step skips work whose output already exists, so it's safe to rerun cells or restart the runtime.
 5. **Don't save notebooks back to GitHub from Colab.** That commits all their outputs. Change code locally, and put new settings or paths in `configs/config.yaml`, never in notebook cells.
 
 **Private repo?** Add a Colab secret named `GITHUB_TOKEN` (key icon in the left sidebar) holding a fine-grained, read-only token for this repo. The setup cell uses it for clone and pull, and it never saves the token to `.git/config`.
@@ -328,6 +330,26 @@ Every image is saved with a JSON sidecar to `outputs/demo/` on Drive.
 - **Rehearsal:** the cell before the launch renders the 10 example prompts in `demo.example_prompts`, none of which were used in evaluation, so the team can check them before going live.
 
 The engine is UI-free and unit-tested on CPU with a fake pipeline (`tests/test_demo.py`). The app itself was driven over HTTP on localhost with that pipeline.
+
+## Enhanced model: LoRA fine-tune on COCO (in progress)
+Notebook 08 trains a LoRA for Stable Diffusion 1.5 with its own CLIP text encoder. The base weights stay frozen.
+
+**Model and training:**
+- **Adapters:** rank 16, on the query/key/value/output projections of every U-Net attention layer (self- and cross-attention).
+- **Objective:** the standard noise-prediction loss on VAE latents.
+- **Data:** 5,000 COCO **train2017** images with their captions.
+- **Optimizer and steps:** AdamW at lr 1e-4 with 100 warm-up steps; batch 4; 2,000 steps.
+- **Speed and memory:** fp16 autocast with gradient checkpointing.
+- **Caption dropout:** 10%, so classifier-free guidance keeps working.
+
+**The comparison is fair.** The training images are disjoint from all val2017 images, so the 500 evaluation captions and the 4,498-image FID reference are never seen in training. Notebook 08 asserts that there is no overlap.
+
+**Reproducibility:**
+- Every step's images, captions, noise and timesteps come from a generator seeded by the step number.
+- A run resumed from a checkpoint (saved every 250 steps) continues exactly where it stopped; a CPU test checks that resumed and uninterrupted runs produce identical weights.
+- Preview renders of three fixed prompts are saved at step 0 (the base model) and every 500 steps.
+
+The LoRA will be evaluated in notebook 06 on the same 500 captions and probes as every other setting, and shown next to the base model in the demo. Results will be added here once that run exists.
 
 ## Local development (optional, CPU only)
 ```bash

@@ -30,6 +30,14 @@ paths:
   milestone3_features: outputs/milestone3/features
   # Live-demo generations (with JSON sidecars), under the artifact root (Drive on Colab).
   demo_outputs: outputs/demo
+  # LoRA fine-tuning data: a subset of COCO *train*2017, disjoint from every val image we
+  # evaluate on or use as the FID reference.
+  train_cache: coco/train2017_512
+  train_manifest: coco/train_manifest.jsonl
+  train_originals: coco/train2017_subset   # downloaded originals (on scratch disk on Colab)
+  lora_latents: checkpoints/lora_coco_latents.pt
+  lora_dir: checkpoints/lora_coco
+  lora_logs: outputs/lora/logs
   bert_adapter_ckpt: checkpoints/bert_to_clip_adapter.pt
 
 data:
@@ -37,6 +45,8 @@ data:
   annotations_zip: annotations/annotations_trainval2017.zip
   images_zip: zips/val2017.zip
   captions_file: captions_val2017.json
+  train_captions_file: captions_train2017.json   # in the same annotations zip
+  train_images_dir: train2017                    # images.cocodataset.org/train2017/<file_name>
   # MD5 of the official zips (images.cocodataset.org serves plain http only).
   # The annotations MD5 was checked against a real download on 2026-11-02.
   # Set a value to null to skip that check.
@@ -149,6 +159,30 @@ milestone3:
     - {id: t2_pixel_art, category: style, prompt: "a city street at night, pixel art"}
     - {id: r1_coco_zebra, category: real caption, prompt: Herd of zebra grazing on dried grasses in open field.}
     - {id: r2_coco_train, category: real caption, prompt: A train traveling down tracks next to a brick building.}
+
+lora:
+  # LoRA on the SD 1.5 U-Net's attention projections, trained with CLIP conditioning on
+  # COCO train2017 images and captions. Our "enhanced model"; the base model stays frozen.
+  n_train_images: 5000
+  rank: 16
+  alpha: 16
+  target_modules: [to_q, to_k, to_v, to_out.0]   # self- and cross-attention in every U-Net block
+  learning_rate: 1.0e-4
+  weight_decay: 1.0e-2
+  warmup_steps: 100
+  batch_size: 4
+  max_steps: 2000
+  timing_steps: 20          # notebook 08 measures s/step on this many steps before the full run
+  caption_dropout: 0.1      # train on "" 10% of the time so classifier-free guidance keeps working
+  gradient_checkpointing: true
+  save_every: 250           # checkpoint (LoRA + optimizer + step) for resuming after a disconnect
+  log_every: 25
+  preview_every: 500
+  preview_prompts:
+    - a dog running on a beach
+    - a kitchen with a wooden table and chairs
+    - a man riding a bicycle down a city street
+  adapter_name: coco
 
 demo:
   # Presets come from the Milestone 3 results: s = 3 gave the best FID/KID; s = 7.5 matched stock

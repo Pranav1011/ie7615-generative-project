@@ -122,13 +122,20 @@ def get_paths(cfg: dict) -> dict[str, Path]:
         "milestone3_logs": root / p["milestone3_logs"],
         "milestone3_features": root / p["milestone3_features"],
         "demo_outputs": root / p["demo_outputs"],
+        "train_cache": root / p["train_cache"],
+        "train_manifest": root / p["train_manifest"],
+        "train_originals": scratch / p["train_originals"],
+        "lora_latents": root / p["lora_latents"],
+        "lora_dir": root / p["lora_dir"],
+        "lora_logs": root / p["lora_logs"],
         "bert_adapter_ckpt": root / p["bert_adapter_ckpt"],
     }
+    files = ("manifest", "bert_adapter_ckpt", "train_manifest", "lora_latents")
     for key, path in paths.items():
-        if key not in ("manifest", "bert_adapter_ckpt"):
+        if key not in files:
             path.mkdir(parents=True, exist_ok=True)
-    paths["manifest"].parent.mkdir(parents=True, exist_ok=True)
-    paths["bert_adapter_ckpt"].parent.mkdir(parents=True, exist_ok=True)
+    for key in files:
+        paths[key].parent.mkdir(parents=True, exist_ok=True)
     return paths
 
 
