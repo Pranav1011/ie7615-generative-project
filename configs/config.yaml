@@ -129,6 +129,9 @@ milestone3:
     # stock SD 1.5 (PNDM, 50 steps, s = 7.5) vs our tuned DPM-Solver++ at 20 (and 10) steps.
     - {id: sd_default_pndm50, encoder: clip, guidance_scale: 7.5, scheduler: pndm, steps: 50}
     - {id: clip_s7.5_dpm10, encoder: clip, guidance_scale: 7.5, steps: 10}
+    # Our enhanced model: SD's CLIP encoder + the COCO LoRA from notebook 08 (needs its weights).
+    - {id: lora_s7.5, encoder: clip_lora, guidance_scale: 7.5}
+    - {id: lora_s3, encoder: clip_lora, guidance_scale: 3.0}
   baseline_setting: clip_s7.5   # paired CLIP-score differences are reported against this one
   sd_default_setting: sd_default_pndm50   # the "before" row of the baseline-vs-tuned table
   # FID / KID / IS use torch-fidelity's Inception-v3 ("inception-v3-compat", the
@@ -145,7 +148,7 @@ milestone3:
   # Qualitative alignment probes: each prompt targets one compositional skill.
   # Every prompt runs with every encoder and probe seed at the probe settings.
   probe_seeds: [0, 1, 2, 3]
-  probe_encoders: [clip, bert_projected]
+  probe_encoders: [clip, bert_projected, clip_lora]   # clip_lora probes run once the LoRA exists
   probe_guidance_scale: 7.5
   probe_prompts:
     - {id: a1_color_binding, category: attribute binding, prompt: a red cube on top of a blue sphere}

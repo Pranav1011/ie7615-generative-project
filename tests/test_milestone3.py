@@ -400,3 +400,90 @@ def test_config_milestone3_paths_resolve(tmp_path, monkeypatch):
     paths = get_paths(load_config())
     for key in ("milestone3_samples", "milestone3_logs", "milestone3_features"):
         assert paths[key].is_dir() and str(paths[key]).startswith(str(tmp_path))
+
+
+# ---------------------------------------------------------------- LoRA settings (clip_lora)
+
+
+class _LoraPipe(_FakePipe):
+    """Fake pipeline with a loaded LoRA that records whether it was on for each generation."""
+
+    def __init__(self):
+        super().__init__()
+        self._ie7615_lora = "coco"
+        self.lora_on = False
+        self.on_per_call = []
+
+    def enable_lora(self):
+        self.lora_on = True
+
+    def disable_lora(self):
+        self.lora_on = False
+
+    def __call__(self, **kw):
+        self.on_per_call.append(self.lora_on)
+        return super().__call__(**kw)
+
+
+def test_lora_setting_generates_with_lora_on_and_turns_it_off(cfg, tmp_path):
+    eval_set, _ = ev.eval_and_reference_records(cfg, _records())
+    pipe, paths = _LoraPipe(), _paths(tmp_path)
+    lora_set = {"id": "lora_s7.5", "encoder": "clip_lora", "guidance_scale": 7.5}
+    base_set = {"id": "clip_s7.5", "encoder": "clip", "guidance_scale": 7.5}
+    ev.run_eval_setting(pipe, cfg, paths, lora_set, eval_set, lora_id={"lora_sha256": "aaa"})
+    ev.run_eval_setting(pipe, cfg, paths, base_set, eval_set, lora_id={"lora_sha256": "aaa"})
+    assert pipe.on_per_call == [True] * 5 + [False] * 5 and pipe.lora_on is False
+    # A retrained LoRA (new hash) regenerates the LoRA images but not the base ones.
+    ev.run_eval_setting(pipe, cfg, paths, lora_set, eval_set, lora_id={"lora_sha256": "bbb"})
+    ev.run_eval_setting(pipe, cfg, paths, base_set, eval_set, lora_id={"lora_sha256": "bbb"})
+    assert len(pipe.calls) == 15 and pipe.on_per_call[10:] == [True] * 5
+
+
+def test_lora_setting_without_weights_fails_clearly(cfg, tmp_path):
+    eval_set, _ = ev.eval_and_reference_records(cfg, _records())
+    with pytest.raises(ValueError, match="notebook 08"):
+        ev.run_eval_setting(_LoraPipe(), cfg, _paths(tmp_path),
+                            {"id": "lora_s7.5", "encoder": "clip_lora", "guidance_scale": 7.5}, eval_set)
+
+
+def test_lora_identity_hashes_the_weights(tmp_path):
+    paths = {"lora_dir": tmp_path}
+    assert ev.lora_identity(paths) is None
+    (tmp_path / ev.LORA_WEIGHTS).write_bytes(b"weights v1")
+    a = ev.lora_identity(paths)
+    (tmp_path / ev.LORA_WEIGHTS).write_bytes(b"weights v2")
+    assert a and a != ev.lora_identity(paths)
+
+
+def test_probes_include_lora_only_when_trained(cfg, tmp_path):
+    cfg["milestone3"]["probe_prompts"] = cfg["milestone3"]["probe_prompts"][:2]
+    cfg["milestone3"]["probe_seeds"] = [0]
+    bert = LazyBertEmbeds(cfg, tmp_path / "missing.pt", encoder=_FakeBert())
+    rows = ev.run_probes(_LoraPipe(), cfg, _paths(tmp_path), bert=bert)
+    assert {r["encoder"] for r in rows} == {"clip", "bert_projected"}
+    pipe = _LoraPipe()
+    rows = ev.run_probes(pipe, cfg, _paths(tmp_path / "b"), bert=bert, lora_id={"lora_sha256": "x"})
+    assert [r["encoder"] for r in rows][:3] == ["clip", "bert_projected", "clip_lora"]
+    assert sum(pipe.on_per_call) == 2 and pipe.lora_on is False
+
+
+def test_label_sheet_appends_new_rows_and_keeps_labels(cfg, tmp_path):
+    sheet = tmp_path / "labels.csv"
+    old = [{"prompt_id": "a1", "category": "c", "prompt_text": "p", "encoder": "clip", "seed": 42, "path": "x.png"}]
+    assert ev.write_label_sheet(old, sheet) == 1
+    df = pd.read_csv(sheet)
+    df.loc[0, "objects_correct"] = 1
+    df.to_csv(sheet, index=False)
+    new = old + [{**old[0], "encoder": "clip_lora", "path": "y.png"}]
+    assert ev.write_label_sheet(new, sheet) == 1
+    df = pd.read_csv(sheet)
+    assert len(df) == 2 and df.loc[0, "objects_correct"] == 1 and df.loc[1, "encoder"] == "clip_lora"
+    assert ev.write_label_sheet(new, sheet) == 0
+
+
+def test_sampler_comparison_includes_lora_rows(cfg):
+    settings = cfg["milestone3"]["settings"]
+    rows = [{"setting": s["id"], "fid": 80.0, "kid_x1000": 5.0, "is_mean": 17.0, "clip_score_mean": 31.0,
+             "elapsed_sec_mean": 5.0} for s in settings]
+    df = ev.sampler_comparison(pd.DataFrame(rows), cfg, settings)
+    assert {"lora_s7.5", "lora_s3"} <= set(df["setting"]) and "bert_s7.5" not in set(df["setting"])

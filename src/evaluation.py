@@ -41,7 +41,26 @@ from .generate import set_scheduler
 from .preprocess import cached_path
 from .sweeps import LazyBertEmbeds, _run_one, _save_grid, write_csv
 
-ENCODERS = ("clip", "bert_projected")
+ENCODERS = ("clip", "bert_projected", "clip_lora")  # clip_lora = SD's CLIP encoder + our COCO LoRA on the U-Net
+LORA_WEIGHTS = "pytorch_lora_weights.safetensors"
+
+
+def lora_identity(paths: dict) -> dict | None:
+    """{lora_sha256: ...} for the trained LoRA weights, or None if notebook 08 hasn't produced them.
+
+    _run_one reuses a LoRA image only when this hash matches, so retraining regenerates LoRA images.
+    """
+    from .sweeps import file_sha256
+
+    f = Path(paths["lora_dir"]) / LORA_WEIGHTS
+    return {"lora_sha256": file_sha256(f)} if f.exists() else None
+
+
+def _use_lora(pipe, on: bool) -> None:
+    from .lora import set_lora
+
+    if on or getattr(pipe, "_ie7615_lora", None):
+        set_lora(pipe, on)
 
 # ---------------------------------------------------------------- caption and image sets
 
@@ -276,11 +295,15 @@ def common_clean_indices(n: int, flagged: dict[str, set[int]]) -> list[int]:
 # ---------------------------------------------------------------- generation
 
 
-def _encoder_kwargs(encoder: str, text: str, bert: LazyBertEmbeds | None) -> dict:
+def _encoder_kwargs(encoder: str, text: str, bert: LazyBertEmbeds | None, lora_id: dict | None = None) -> dict:
     if encoder not in ENCODERS:
         raise ValueError(f"Unknown encoder {encoder!r}; choose from {ENCODERS}")
     if encoder == "clip":
         return {}
+    if encoder == "clip_lora":
+        if not lora_id:
+            raise ValueError("A clip_lora setting needs the trained LoRA (run notebook 08, then pass lora_identity)")
+        return {"identity": lora_id}
     if bert is None:
         raise ValueError("A bert_projected setting needs a LazyBertEmbeds")
     return {"embeds_fn": bert.embeds_fn(text), "identity": bert.identity}
@@ -297,38 +320,51 @@ def is_default_sampler(cfg: dict, setting: dict) -> bool:
 
 
 def run_eval_setting(pipe, cfg: dict, paths: dict, setting: dict, eval_set: list[dict],
-                     bert: LazyBertEmbeds | None = None) -> list[dict]:
+                     bert: LazyBertEmbeds | None = None, lora_id: dict | None = None) -> list[dict]:
     """Generate (or reuse) one image per eval caption for one setting. Returns one log row per image."""
     g = cfg["generation"]
     root = Path(paths["milestone3_samples"])
     scheduler, steps = setting_sampler(cfg, setting)
     set_scheduler(pipe, scheduler)
+    _encoder_kwargs(setting["encoder"], "", bert, lora_id)  # fail early on a missing BERT encoder or LoRA
+    _use_lora(pipe, setting["encoder"] == "clip_lora")
     rows = []
     for r in tqdm(eval_set, desc=setting["id"]):
         prompt = {"id": r["name"], "prompt": r["caption"]}
         _, meta = _run_one(pipe, root, f"eval/{setting['id']}", r["name"], sweep="m3_eval",
                            encoder=setting["encoder"], prompt=prompt, seed=r["seed"], steps=steps,
                            guidance=setting["guidance_scale"], height=g["height"], width=g["width"],
-                           **_encoder_kwargs(setting["encoder"], r["caption"], bert))
+                           **_encoder_kwargs(setting["encoder"], r["caption"], bert, lora_id))
         rows.append({**meta, "setting": setting["id"], "image_id": r["image_id"], "index": r["index"]})
+    _use_lora(pipe, False)
     return rows
 
 
-def run_probes(pipe, cfg: dict, paths: dict, bert: LazyBertEmbeds | None = None) -> list[dict]:
-    """Every probe prompt x encoder x probe seed, at the Milestone 3 sampler settings."""
+def run_probes(pipe, cfg: dict, paths: dict, bert: LazyBertEmbeds | None = None,
+               lora_id: dict | None = None) -> list[dict]:
+    """Every probe prompt x encoder x probe seed, at the Milestone 3 sampler settings.
+
+    The clip_lora probes run only when a trained LoRA is given (lora_id); otherwise they are skipped.
+    """
     m3, g = cfg["milestone3"], cfg["generation"]
     root = Path(paths["milestone3_samples"])
     set_scheduler(pipe, m3["scheduler"])
+    encoders = [e for e in m3["probe_encoders"] if e != "clip_lora" or lora_id]
     rows = []
-    for p in tqdm(m3["probe_prompts"], desc="probes"):
-        for enc in m3["probe_encoders"]:
+    for enc in encoders:
+        _use_lora(pipe, enc == "clip_lora")
+        for p in tqdm(m3["probe_prompts"], desc=f"probes [{enc}]"):
             for k in m3["probe_seeds"]:
                 seed = cfg["seed"] + k
                 _, meta = _run_one(pipe, root, f"probe/{enc}", f"{p['id']}_seed{seed}", sweep="m3_probe",
                                    encoder=enc, prompt=p, seed=seed, steps=m3["steps"],
                                    guidance=m3["probe_guidance_scale"], height=g["height"], width=g["width"],
-                                   **_encoder_kwargs(enc, p["prompt"], bert))
+                                   **_encoder_kwargs(enc, p["prompt"], bert, lora_id))
                 rows.append({**meta, "category": p["category"], "probe_seed": k})
+    _use_lora(pipe, False)
+    order = {e: i for i, e in enumerate(m3["probe_encoders"])}
+    pids = {p["id"]: i for i, p in enumerate(m3["probe_prompts"])}
+    rows.sort(key=lambda r: (pids[r["prompt_id"]], order[r["encoder"]], r["probe_seed"]))
     return rows
 
 
@@ -340,17 +376,29 @@ LABEL_GUIDE = ("Fill each column with 1 (yes) or 0 (no). Leave a column blank wh
                "artifacts: 1 if the image has visible artifacts (noise texture, smeared or melted shapes).")
 
 
-def write_label_sheet(probe_rows: list[dict], path: Path) -> bool:
-    """Write the hand-labeling sheet, but never over an existing one, which may hold the team's labels."""
+def write_label_sheet(probe_rows: list[dict], path: Path) -> int:
+    """Write the labeling sheet, or append rows for probe images it doesn't have yet. Returns rows added.
+
+    Existing rows, and the labels in them, are never changed.
+    """
+    import csv
+
     path = Path(path)
+    fields = ["prompt_id", "category", "prompt", "encoder", "seed", "path", *LABEL_COLUMNS, "notes"]
+    existing = []
     if path.exists():
-        print(f"[keep] {path.name} already exists; not overwriting labels")
-        return False
-    rows = [{"prompt_id": r["prompt_id"], "category": r["category"], "prompt": r["prompt_text"],
-             "encoder": r["encoder"], "seed": r["seed"], "path": r["path"], **{c: "" for c in LABEL_COLUMNS},
-             "notes": ""} for r in probe_rows]
-    write_csv(rows, path, ["prompt_id", "category", "prompt", "encoder", "seed", "path", *LABEL_COLUMNS, "notes"])
-    return True
+        with open(path, newline="", encoding="utf-8") as f:
+            existing = list(csv.DictReader(f))
+    have = {(r["prompt_id"], r["encoder"], str(r["seed"])) for r in existing}
+    new = [{"prompt_id": r["prompt_id"], "category": r["category"], "prompt": r["prompt_text"],
+            "encoder": r["encoder"], "seed": r["seed"], "path": r["path"], **{c: "" for c in LABEL_COLUMNS},
+            "notes": ""} for r in probe_rows if (r["prompt_id"], r["encoder"], str(r["seed"])) not in have]
+    if not new:
+        print(f"[keep] {path.name} already has every probe image; labels untouched")
+        return 0
+    write_csv(existing + new, path, fields)
+    print(f"{path.name}: added {len(new)} unlabeled rows, kept {len(existing)} existing rows")
+    return len(new)
 
 
 def summarize_labels(path: Path):
@@ -434,7 +482,7 @@ def sampler_comparison(summary_df, cfg: dict, settings: list[dict]):
         raise ValueError(f"{ref!r} has no results yet; run it in notebook 06")
     rows = []
     for st in settings:
-        if st["encoder"] != "clip" or st["id"] not in s.index:
+        if st["encoder"] not in ("clip", "clip_lora") or st["id"] not in s.index:
             continue
         sched, steps = setting_sampler(cfg, st)
         r = s.loc[st["id"]]
@@ -459,8 +507,9 @@ def plot_sensitivity(metrics_df, clip_df, settings: list[dict], floor: dict, out
     # their own sampler/steps (e.g. stock SD's PNDM-50) are drawn as separate markers.
     override = {s["id"] for s in settings if "scheduler" in s or "steps" in s}
     clip_ids = sorted((i for i in gs if enc[i] == "clip" and i in m.index and i not in override), key=gs.get)
-    bert_ids = [i for i in gs if enc[i] != "clip" and i in m.index]
-    extra_ids = [i for i in gs if enc[i] == "clip" and i in m.index and i in override]
+    lora_ids = sorted((i for i in gs if enc[i] == "clip_lora" and i in m.index and i not in override), key=gs.get)
+    bert_ids = [i for i in gs if enc[i] == "bert_projected" and i in m.index]
+    extra_ids = [i for i in gs if enc[i] in ("clip", "clip_lora") and i in m.index and i in override]
 
     fig, axes = plt.subplots(2, 2, figsize=(12, 9))
     panels = [("fid", None, "FID (lower is better)"), ("kid_x1000", "kid_x1000_std", "KID x1000 (lower is better)"),
@@ -469,6 +518,9 @@ def plot_sensitivity(metrics_df, clip_df, settings: list[dict], floor: dict, out
         x = [gs[i] for i in clip_ids]
         ax.errorbar(x, m.loc[clip_ids, col], yerr=m.loc[clip_ids, err] if err else None, marker="o", capsize=3,
                     label="CLIP")
+        if lora_ids:
+            ax.errorbar([gs[i] for i in lora_ids], m.loc[lora_ids, col], yerr=m.loc[lora_ids, err] if err else None,
+                        marker="D", color="C2", capsize=3, label="CLIP + COCO LoRA")
         for i in bert_ids:
             ax.errorbar([gs[i]], [m.loc[i, col]], yerr=[m.loc[i, err]] if err else None, marker="s", color="C3",
                         capsize=3, linestyle="none", label=f"BERT -> adapter ({i})")
@@ -487,6 +539,11 @@ def plot_sensitivity(metrics_df, clip_df, settings: list[dict], floor: dict, out
     for i in clip_ids:
         ax.annotate(f"s={gs[i]:g}", (c.loc[i, "clip_score_mean"], m.loc[i, "fid"]), textcoords="offset points",
                     xytext=(5, 5), fontsize=8)
+    if lora_ids:
+        ax.plot(c.loc[lora_ids, "clip_score_mean"], m.loc[lora_ids, "fid"], "-D", color="C2", label="CLIP + COCO LoRA")
+        for i in lora_ids:
+            ax.annotate(f"s={gs[i]:g}", (c.loc[i, "clip_score_mean"], m.loc[i, "fid"]), textcoords="offset points",
+                        xytext=(5, -10), fontsize=8, color="C2")
     for i in bert_ids:
         ax.plot(c.loc[i, "clip_score_mean"], m.loc[i, "fid"], "s", color="C3", label=f"BERT -> adapter ({i})")
     for k, i in enumerate(extra_ids):
