@@ -1,0 +1,450 @@
+{
+ "entries": [
+  {
+   "id": 0,
+   "category": "everyday scenes",
+   "prompt": "a kitchen with a wooden table and two chairs",
+   "seed": 7,
+   "hints": [
+    "Counting: SD 1.5 often gets exact numbers wrong. CLIP drew the right count in only 3 of 8 of our counting probe images."
+   ],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/443ab31b6a_s7_base.jpg",
+    "clip_score": 30.62,
+    "sec": 10.27,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/443ab31b6a_s7_lora.jpg",
+    "clip_score": 31.96,
+    "sec": 10.33,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 1,
+   "category": "everyday scenes",
+   "prompt": "a man riding a bicycle down a busy city street",
+   "seed": 7,
+   "hints": [],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/c8ea3a291c_s7_base.jpg",
+    "clip_score": 30.65,
+    "sec": 9.81,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/c8ea3a291c_s7_lora.jpg",
+    "clip_score": 33.15,
+    "sec": 10.11,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 2,
+   "category": "everyday scenes",
+   "prompt": "a plate of pasta with tomato sauce on a restaurant table",
+   "seed": 7,
+   "hints": [],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/15b1d51c77_s7_base.jpg",
+    "clip_score": 34.72,
+    "sec": 9.77,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/15b1d51c77_s7_lora.jpg",
+    "clip_score": 36.95,
+    "sec": 10.12,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 3,
+   "category": "everyday scenes",
+   "prompt": "a living room with a gray sofa and a large window",
+   "seed": 7,
+   "hints": [],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/b7e29e4038_s7_base.jpg",
+    "clip_score": 31.75,
+    "sec": 9.76,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/b7e29e4038_s7_lora.jpg",
+    "clip_score": 32.75,
+    "sec": 10.13,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 4,
+   "category": "everyday scenes",
+   "prompt": "a bus stopped at a bus stop on a rainy day",
+   "seed": 7,
+   "hints": [],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/8a48a3c6a5_s7_base.jpg",
+    "clip_score": 31.87,
+    "sec": 9.77,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/8a48a3c6a5_s7_lora.jpg",
+    "clip_score": 33.26,
+    "sec": 10.13,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 5,
+   "category": "everyday scenes",
+   "prompt": "a group of people playing frisbee in a park",
+   "seed": 7,
+   "hints": [],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/ebac2e5f87_s7_base.jpg",
+    "clip_score": 30.81,
+    "sec": 9.79,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/ebac2e5f87_s7_lora.jpg",
+    "clip_score": 33.27,
+    "sec": 10.21,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 6,
+   "category": "animals",
+   "prompt": "a dog running on a beach",
+   "seed": 7,
+   "hints": [],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/6083294661_s7_base.jpg",
+    "clip_score": 34.32,
+    "sec": 9.79,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/6083294661_s7_lora.jpg",
+    "clip_score": 33.55,
+    "sec": 10.12,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 7,
+   "category": "animals",
+   "prompt": "a cat sleeping on a laptop keyboard",
+   "seed": 7,
+   "hints": [],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/0154331de0_s7_base.jpg",
+    "clip_score": 32.79,
+    "sec": 9.76,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/0154331de0_s7_lora.jpg",
+    "clip_score": 33.42,
+    "sec": 10.1,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 8,
+   "category": "animals",
+   "prompt": "two horses grazing in a green field",
+   "seed": 7,
+   "hints": [
+    "Counting: SD 1.5 often gets exact numbers wrong. CLIP drew the right count in only 3 of 8 of our counting probe images."
+   ],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/2710899a71_s7_base.jpg",
+    "clip_score": 35.02,
+    "sec": 9.76,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/2710899a71_s7_lora.jpg",
+    "clip_score": 37.59,
+    "sec": 10.12,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 9,
+   "category": "animals",
+   "prompt": "an elephant walking through tall grass",
+   "seed": 7,
+   "hints": [],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/f2613e63f8_s7_base.jpg",
+    "clip_score": 33.88,
+    "sec": 9.78,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/f2613e63f8_s7_lora.jpg",
+    "clip_score": 31.81,
+    "sec": 10.13,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 10,
+   "category": "style and imagination",
+   "prompt": "a lighthouse on a cliff at sunset, oil painting",
+   "seed": 7,
+   "hints": [],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/8b8f655d64_s7_base.jpg",
+    "clip_score": 34.6,
+    "sec": 9.8,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/8b8f655d64_s7_lora.jpg",
+    "clip_score": 34.37,
+    "sec": 10.13,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 11,
+   "category": "style and imagination",
+   "prompt": "a cozy cabin in a snowy forest at night, watercolor",
+   "seed": 7,
+   "hints": [],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/5eeacd3628_s7_base.jpg",
+    "clip_score": 34.02,
+    "sec": 9.76,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/5eeacd3628_s7_lora.jpg",
+    "clip_score": 33.07,
+    "sec": 10.14,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 12,
+   "category": "style and imagination",
+   "prompt": "an astronaut riding a horse on the moon",
+   "seed": 7,
+   "hints": [],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/34dc5da5d7_s7_base.jpg",
+    "clip_score": 31.23,
+    "sec": 9.79,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/34dc5da5d7_s7_lora.jpg",
+    "clip_score": 36.79,
+    "sec": 10.13,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 13,
+   "category": "style and imagination",
+   "prompt": "a futuristic city skyline at dusk, digital art",
+   "seed": 7,
+   "hints": [],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/46d480c42a_s7_base.jpg",
+    "clip_score": 34.32,
+    "sec": 9.8,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/46d480c42a_s7_lora.jpg",
+    "clip_score": 35.88,
+    "sec": 10.13,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 14,
+   "category": "known limits",
+   "prompt": "three red apples on a white plate",
+   "seed": 7,
+   "hints": [
+    "Counting: SD 1.5 often gets exact numbers wrong. CLIP drew the right count in only 3 of 8 of our counting probe images.",
+    "Two colours: colours often attach to the wrong object. CLIP got the attributes right in only 2 of 12 attribute-binding probe images."
+   ],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/e776038f81_s7_base.jpg",
+    "clip_score": 31.75,
+    "sec": 9.79,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/e776038f81_s7_lora.jpg",
+    "clip_score": 34.48,
+    "sec": 10.1,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 15,
+   "category": "known limits",
+   "prompt": "a cat sitting to the left of a dog",
+   "seed": 7,
+   "hints": [
+    "Spatial relation: placement words like 'left of' or 'on top of' are weakly followed. CLIP got the relation right in 6 of 16 probe images."
+   ],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/83b60eb2d3_s7_base.jpg",
+    "clip_score": 30.97,
+    "sec": 9.79,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/83b60eb2d3_s7_lora.jpg",
+    "clip_score": 26.87,
+    "sec": 10.13,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 16,
+   "category": "known limits",
+   "prompt": "a blue cup on top of a yellow book",
+   "seed": 7,
+   "hints": [
+    "Spatial relation: placement words like 'left of' or 'on top of' are weakly followed. CLIP got the relation right in 6 of 16 probe images.",
+    "Two colours: colours often attach to the wrong object. CLIP got the attributes right in only 2 of 12 attribute-binding probe images."
+   ],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/f63d75929e_s7_base.jpg",
+    "clip_score": 31.13,
+    "sec": 9.77,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/f63d75929e_s7_lora.jpg",
+    "clip_score": 35.05,
+    "sec": 10.14,
+    "nsfw_flagged": false
+   }
+  },
+  {
+   "id": 17,
+   "category": "known limits",
+   "prompt": "a shop sign that says OPEN",
+   "seed": 7,
+   "hints": [
+    "Text in images: SD 1.5 renders letters as gibberish in every setting we tested."
+   ],
+   "settings": {
+    "scheduler": "dpm",
+    "steps": 20,
+    "guidance_scale": 7.5
+   },
+   "base": {
+    "file": "img/3d69876fe8_s7_base.jpg",
+    "clip_score": 33.26,
+    "sec": 9.77,
+    "nsfw_flagged": false
+   },
+   "lora": {
+    "file": "img/3d69876fe8_s7_lora.jpg",
+    "clip_score": 32.85,
+    "sec": 10.28,
+    "nsfw_flagged": false
+   }
+  }
+ ]
+}
