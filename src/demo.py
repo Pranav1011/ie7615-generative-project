@@ -1,13 +1,18 @@
-"""Live demo: type any prompt and get an SD 1.5 image from CLIP, from projected BERT, or both.
+"""Live demo: any prompt -> stock SD 1.5 and our COCO LoRA side by side (same seed), or other views.
 
 DemoEngine does the work and has no UI dependency, so it is unit-tested on CPU with a
-fake pipeline. build_app() wraps it in a Gradio page (notebook 07 launches it on Colab
-with a public share link). Presets come from the Milestone 3 results (config: demo.presets).
+fake pipeline. build_app() wraps it in a Gradio page, styled by launch_style(); notebook 07
+launches it on Colab with a public share link. Presets come from the Milestone 3 results
+(config: demo.presets). The variants are:
+- clip: Stable Diffusion 1.5 as shipped (its own CLIP text encoder),
+- clip_lora: the same model with our COCO LoRA (notebook 08) switched on,
+- bert_projected: BERT through our adapter (the Milestone 2/3 research comparison).
 """
 
 from __future__ import annotations
 
 import random
+import re
 import threading
 import time
 import uuid
@@ -17,9 +22,40 @@ from pathlib import Path
 from .generate import SCHEDULERS, generate, set_scheduler, slugify
 from .sweeps import LazyBertEmbeds
 
-ENCODERS = {"clip": "CLIP (SD 1.5 native)", "bert_projected": "BERT → adapter"}
-MODES = {"CLIP": ["clip"], "BERT → adapter": ["bert_projected"], "Both, side by side": ["clip", "bert_projected"]}
+ENCODERS = {"clip": "Stock SD 1.5", "clip_lora": "+ COCO LoRA (ours)", "bert_projected": "BERT → adapter"}
+MODES = {"Base vs LoRA": ["clip", "clip_lora"], "LoRA only": ["clip_lora"], "Base only": ["clip"],
+         "Base vs BERT → adapter (research)": ["clip", "bert_projected"]}
+DEFAULT_MODE = "Base vs LoRA"
 CLIP_MAX_TOKENS = 77
+
+# Known limits, detected from the prompt text and backed by our Milestone 3 probe rubric
+# (outputs/milestone3/logs/probe_label_summary.csv, CLIP rows): count 3/8, spatial 6/16,
+# attributes 9/20; text in images was garbled in every setting we tested.
+_NUMBER = r"\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[2-9]|1[0-2])\b"  # object counts, not "24 hours"
+_SPATIAL = (r"\b(left of|right of|to the left|to the right|above|below|under|underneath|on top of|behind|"
+            r"in front of|beside|next to|between)\b")
+_COLOURS = r"\b(red|blue|green|yellow|orange|purple|pink|black|white|brown|gray|grey|gold|silver)\b"
+_TEXT = r"(\"[^\"]+\"|'[^']+'|\b(says|saying|written|reads|text|logo|sign that|lettering|caption)\b)"
+HINTS = [
+    ("counting", _NUMBER, "Counting: SD 1.5 often gets exact numbers wrong. CLIP drew the right count in only 3 of 8 "
+                          "of our counting probe images."),
+    ("spatial", _SPATIAL, "Spatial relation: placement words like 'left of' or 'on top of' are weakly followed. "
+                          "CLIP got the relation right in 6 of 16 probe images."),
+    ("binding", None, "Two colours: colours often attach to the wrong object (attribute binding was right in 9 of 20 "
+                      "probe images)."),
+    ("text", _TEXT, "Text in images: SD 1.5 renders letters as gibberish in every setting we tested."),
+]
+
+
+def prompt_hints(prompt: str) -> list[str]:
+    """The known limits a prompt runs into, as presenter-ready notes."""
+    p = (prompt or "").lower()
+    out = []
+    for kind, pattern, note in HINTS:
+        hit = len(set(re.findall(_COLOURS, p))) >= 2 if kind == "binding" else re.search(pattern, p) is not None
+        if hit:
+            out.append(note)
+    return out
 MAX_PROMPT_CHARS = 1000      # CLIP reads 77 tokens anyway; this stops multi-MB inputs from a public link
 MAX_SEED = 2**32 - 1         # torch.Generator.manual_seed accepts 0 .. 2**64-1; keep seeds readable
 
@@ -76,6 +112,21 @@ class DemoEngine:
         if self._bert is None:
             self._bert = LazyBertEmbeds(self.cfg, Path(self.paths["bert_adapter_ckpt"]))
         return self._bert
+
+    def lora_ready(self) -> bool:
+        """True once the trained LoRA is attached to the pipeline (loaded on first use, if notebook 08 has run)."""
+        pipe = self.pipe()
+        if getattr(pipe, "_ie7615_lora", None):
+            return True
+        weights = Path(self.paths.get("lora_dir", "")) / "pytorch_lora_weights.safetensors"
+        if not self.paths.get("lora_dir") or not weights.exists():
+            return False
+        from .lora import load_lora
+        from .utils import ensure_compatible_torchao
+
+        ensure_compatible_torchao()
+        load_lora(pipe, Path(self.paths["lora_dir"]), self.cfg["lora"]["adapter_name"])
+        return True
 
     def scorer(self):
         if self._scorer is None and self.d.get("score_images", True):
@@ -154,6 +205,13 @@ class DemoEngine:
         g = self.cfg["generation"]
         with self._lock:
             pipe = self.pipe()
+            if encoder == "clip_lora" and not self.lora_ready():
+                raise DemoInputError("Our LoRA isn't trained yet (run notebook 08). Showing it needs its weights on "
+                                     "Drive; use 'Base only' until then.")
+            if getattr(pipe, "_ie7615_lora", None):
+                from .lora import set_lora
+
+                set_lora(pipe, encoder == "clip_lora")
             set_scheduler(pipe, scheduler)
             warnings = self.prompt_warnings(prompt, encoder)
             kwargs = {}
@@ -195,8 +253,8 @@ class DemoEngine:
         save_json(meta, out / f"{stem}.json", add_env=False)
         return f"{stem}.png"
 
-    def run(self, prompt: str, mode: str = "CLIP", **kwargs) -> list[DemoResult]:
-        """One image per encoder in the mode. 'Both' uses the same seed so only the encoder differs."""
+    def run(self, prompt: str, mode: str = DEFAULT_MODE, **kwargs) -> list[DemoResult]:
+        """One image per variant in the mode. Side-by-side modes share one seed, so only the model differs."""
         if mode not in MODES:
             raise DemoInputError(f"Unknown mode {mode!r}.")
         results, seed = [], kwargs.pop("seed", -1)
@@ -211,28 +269,27 @@ class DemoEngine:
 
 
 def caption(r: DemoResult) -> str:
-    score = "flagged" if r.info["nsfw_flagged"] else (
+    score = "flagged by the safety checker" if r.info["nsfw_flagged"] else (
         f"CLIP score {r.info['clip_score']:.2f}" if r.info["clip_score"] is not None else "not scored")
-    return f"{ENCODERS[r.info['encoder']]} · {score} · {r.info['elapsed_sec']:.1f}s"
+    return f"{ENCODERS[r.info['encoder']]} · {score} · {r.info['elapsed_sec']:.1f} s"
 
 
 def info_markdown(results: list[DemoResult]) -> str:
+    """Settings, the prompt's known limits, and any warnings. (Per-image scores are in the figure captions.)"""
     r0 = results[0].info
-    lines = [f"**Prompt:** {r0['prompt']}"]
-    if r0["negative_prompt"]:
-        lines.append(f"**Negative prompt:** {r0['negative_prompt']}")
-    lines.append(f"**Settings:** {r0['scheduler']} sampler, {r0['steps']} steps, guidance {r0['guidance_scale']:g}, "
-                 f"seed {r0['seed']}")
-    for r in results:
-        lines.append(f"- {caption(r)}")
-    warnings = [w for r in results for w in r.warnings]
-    for w in dict.fromkeys(warnings):
+    lines = [f"**{r0['scheduler'].upper()} · {r0['steps']} steps · guidance {r0['guidance_scale']:g} · "
+             f"seed {r0['seed']}**" + (f" · negative: *{r0['negative_prompt']}*" if r0["negative_prompt"] else "")]
+    hints = prompt_hints(r0["prompt"])
+    if hints:
+        lines.append("**What this prompt tests**")
+        lines += [f"- {h}" for h in hints]
+    for w in dict.fromkeys(w for r in results for w in r.warnings):
         lines.append(f"> ⚠️ {w}")
     return "\n\n".join(lines)
 
 
 def handle_request(engine: DemoEngine, prompt, negative, mode, preset, guidance, steps, scheduler, seed, history):
-    """The Generate button: returns (gallery items, info markdown, updated history). Errors become a message."""
+    """Generate for the UI: returns (items [(image, caption)], info markdown, history). Errors become a message."""
     history = list(history or [])
     try:
         results = engine.run(prompt, mode=mode, negative_prompt=negative, preset=preset, guidance=guidance,
@@ -243,64 +300,120 @@ def handle_request(engine: DemoEngine, prompt, negative, mode, preset, guidance,
         import traceback
 
         traceback.print_exc()
-        hint = " The GPU ran out of memory; try fewer steps or one encoder." if "out of memory" in str(e).lower() else ""
+        hint = " The GPU ran out of memory; try fewer steps or one model." if "out of memory" in str(e).lower() else ""
         return [], f"> ⚠️ Generation failed ({type(e).__name__}).{hint} Try again.", history
     items = [(r.image, caption(r)) for r in results]
     history = (items + history)[:24]
     return items, info_markdown(results), history
 
 
+# ---------------------------------------------------------------- page
+
+FIG_LABELS = "ab"
+
+CSS = """
+:root {
+  --paper: oklch(96.8% 0.012 85);
+  --paper-deep: oklch(93.5% 0.016 80);
+  --ink: oklch(23% 0.02 55);
+  --ink-soft: oklch(42% 0.02 55);
+  --rule: oklch(84% 0.02 75);
+  --accent: oklch(52% 0.16 35);
+  --accent-ink: oklch(98% 0.01 85);
+}
+.gradio-container { background: var(--paper) !important; max-width: 1480px !important; margin: 0 auto;
+  font-family: "Source Sans 3", system-ui, sans-serif; color: var(--ink); }
+#masthead { padding: clamp(12px, 2vw, 28px) 0 8px; border-bottom: 1px solid var(--rule); margin-bottom: 18px; }
+#masthead h1 { font-family: "Fraunces", Georgia, serif; font-weight: 600; letter-spacing: -0.02em;
+  font-size: clamp(2.2rem, 3.6vw, 3.4rem); line-height: 1.02; margin: 0; color: var(--ink); }
+#masthead p { font-size: 1.15rem; color: var(--ink-soft); margin: 8px 0 0; max-width: 70ch; }
+#promptbar textarea { font-size: 1.3rem !important; line-height: 1.4 !important; background: oklch(99% 0.006 85) !important;
+  border: 1.5px solid var(--rule) !important; border-radius: 6px !important; color: var(--ink) !important; }
+#promptbar textarea:focus { border-color: var(--accent) !important; box-shadow: none !important; }
+#go { background: var(--accent) !important; color: var(--accent-ink) !important; border: none !important;
+  font-size: 1.15rem !important; font-weight: 600 !important; border-radius: 6px !important; min-height: 56px; }
+#go:hover { filter: brightness(0.95); }
+.figure { background: transparent !important; border: none !important; }
+.figure img { border-radius: 2px; width: 100%; height: auto; max-height: 62vh; object-fit: contain; }
+.figlabel { margin-top: 4px !important; }
+.figlabel { font-family: "Fraunces", Georgia, serif; font-size: 1.15rem; color: var(--ink); margin: 6px 0 0; }
+.figlabel em { color: var(--ink-soft); font-style: normal; font-family: "Source Sans 3", sans-serif; font-size: 1rem; }
+#notes { border-top: 1px solid var(--rule); padding-top: 10px; font-size: 1.05rem; }
+#notes blockquote { border-left: none; background: var(--paper-deep); padding: 8px 12px; margin: 6px 0; }
+footer { display: none !important; }
+"""
+
+HEAD = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
+        '<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600'
+        '&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">')
+
+
+def launch_style() -> dict:
+    """theme, css and head for app.launch(): in Gradio 6 these go to launch(), not Blocks()."""
+    import gradio as gr
+
+    theme = gr.themes.Base(font=[gr.themes.GoogleFont("Source Sans 3"), "system-ui", "sans-serif"],
+                           font_mono=["ui-monospace", "monospace"]).set(
+        body_background_fill="oklch(96.8% 0.012 85)", body_text_color="oklch(23% 0.02 55)",
+        block_background_fill="oklch(96.8% 0.012 85)", block_border_width="0px",
+        block_label_text_color="oklch(42% 0.02 55)", input_background_fill="oklch(99% 0.006 85)",
+        button_primary_background_fill="oklch(52% 0.16 35)", button_primary_text_color="oklch(98% 0.01 85)")
+    return {"theme": theme, "css": CSS, "head": HEAD}
+
+
+def figure_updates(items: list, n_slots: int = 2) -> list:
+    """(image, label-markdown) pairs for the figure slots; slots without a result are hidden."""
+    out = []
+    for k in range(n_slots):
+        if k < len(items):
+            img, cap = items[k]
+            name, _, rest = cap.partition(" · ")
+            out.append((img, f"<p class='figlabel'>{FIG_LABELS[k]} — {name} <em>{rest}</em></p>", True))
+        else:
+            out.append((None, "", False))
+    return out
+
+
 def build_app(engine: DemoEngine):
-    """The Gradio page. Import is local so the rest of the module works without Gradio installed."""
+    """The Gradio page: a prompt, one button, and stock SD 1.5 vs our LoRA side by side (same seed).
+
+    Every request uses the default preset and mode from the config (Prompt-faithful, Base vs LoRA),
+    so there is nothing to configure during the presentation. Import is local so the rest of the
+    module works without Gradio installed.
+    """
     import gradio as gr
 
     d = engine.d
-    default = engine.preset(None)
 
     with gr.Blocks(title="From Words to Worlds: live demo") as app:
-        gr.Markdown(
-            "# From Words to Worlds: text-to-image demo\n"
-            "Stable Diffusion 1.5 conditioned on **CLIP** (its native text encoder) or on **BERT** through our "
-            "learned BERT → CLIP adapter. Presets come from our Milestone 3 evaluation on 500 held-out COCO "
-            "captions: *Realistic* (s = 3) had the best FID/KID, *Prompt-faithful* (s = 7.5) matched stock SD's alignment at 2.3× its speed, "
-            "*Fast* is DPM-Solver++ at 10 steps, *Stock SD 1.5* is the model as shipped.\n\n"
-            "**Known limits:** counting beyond two, left/right relations, colour binding across two objects, and "
-            "text inside images often fail, even with CLIP.\n\n"
-            "*Prompts and images are saved for the project record. The safety checker is on.*")
+        gr.HTML("<div id='masthead'><h1>From Words to Worlds</h1>"
+                "<p>Type any prompt. Both images come from Stable Diffusion 1.5 with the same seed: "
+                "<b>a</b> as shipped, <b>b</b> with our COCO-trained LoRA.</p></div>")
         history = gr.State([])
-        with gr.Row():
-            with gr.Column(scale=1):
-                prompt = gr.Textbox(label="Prompt", lines=2, max_length=MAX_PROMPT_CHARS,
-                                    placeholder="a corgi wearing sunglasses on a beach")
-                negative = gr.Textbox(label="Negative prompt (optional)", max_length=MAX_PROMPT_CHARS,
-                                      placeholder="blurry, low quality")
-                mode = gr.Radio(list(MODES), value="CLIP", label="Text encoder")
-                preset = gr.Dropdown(list(d["presets"]), value=d["default_preset"], label="Preset")
-                guidance = gr.Slider(*d["guidance_range"], value=default["guidance_scale"], step=0.5,
-                                     label="Guidance scale s")
-                steps = gr.Slider(*d["steps_range"], value=default["steps"], step=1, label="Sampling steps")
-                scheduler = gr.Dropdown(list(SCHEDULERS), value=default["scheduler"], label="Sampler")
-                seed = gr.Number(value=-1, precision=0, label="Seed (-1 = random)")
-                go = gr.Button("Generate", variant="primary")
-            with gr.Column(scale=2):
-                gallery = gr.Gallery(label="Result", columns=2, height=540)
-                info = gr.Markdown()
-        gr.Examples([[p] for p in d.get("example_prompts", [])], inputs=[prompt], label="Try a prompt")
-        recent = gr.Gallery(label="This session", columns=6, height=220)
+        with gr.Row(elem_id="promptbar", equal_height=True):
+            prompt = gr.Textbox(show_label=False, lines=1, max_lines=3, max_length=MAX_PROMPT_CHARS, scale=8,
+                                placeholder="e.g. a corgi wearing sunglasses on a beach at sunset", autofocus=True)
+            go = gr.Button("Generate", elem_id="go", scale=1, min_width=160)
+        with gr.Row(equal_height=False):
+            figs, labels = [], []
+            for _ in range(2):
+                with gr.Column():
+                    figs.append(gr.Image(show_label=False, interactive=False, elem_classes="figure",
+                                         buttons=["fullscreen"]))
+                    labels.append(gr.HTML())
+        notes = gr.Markdown(elem_id="notes")
 
-        def apply_preset(name):
-            p = engine.preset(name)
-            return p["guidance_scale"], p["steps"], p["scheduler"]
+        def on_generate(prompt_, hist):
+            items, md, hist = handle_request(engine, prompt_, "", DEFAULT_MODE, d["default_preset"], None, None,
+                                             None, -1, hist)
+            outs = []
+            for img, label_html, visible in figure_updates(items):
+                outs += [gr.update(value=img, visible=visible), gr.update(value=label_html, visible=visible)]
+            return [*outs, md, hist]
 
-        preset.change(apply_preset, inputs=preset, outputs=[guidance, steps, scheduler])
-
-        def on_generate(*args):
-            items, md, hist = handle_request(engine, *args)
-            return items, md, hist, hist
-
-        inputs = [prompt, negative, mode, preset, guidance, steps, scheduler, seed, history]
+        outputs = [figs[0], labels[0], figs[1], labels[1], notes, history]
         # Button and Enter share one concurrency group, so only one generation runs at a time.
         for trigger in (go.click, prompt.submit):
-            trigger(on_generate, inputs=inputs, outputs=[gallery, info, history, recent],
-                    concurrency_id="generate", concurrency_limit=1)
+            trigger(on_generate, inputs=[prompt, history], outputs=outputs, concurrency_id="generate",
+                    concurrency_limit=1)
     return app

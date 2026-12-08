@@ -93,7 +93,7 @@ def test_explicit_settings_override_the_preset(cfg, tmp_path):
 
 def test_random_seed_is_recorded_and_both_mode_shares_it(cfg, tmp_path):
     eng, _ = _engine(cfg, tmp_path)
-    results = eng.run("a cat", mode="Both, side by side", seed=-1)
+    results = eng.run("a cat", mode="Base vs BERT → adapter (research)", seed=-1)
     seeds = [c["generator"].initial_seed() for c in eng.pipe().calls]
     assert len(results) == 2 and seeds[0] == seeds[1] == results[0].info["seed"] == results[1].info["seed"]
     assert [r.info["encoder"] for r in results] == ["clip", "bert_projected"]
@@ -127,13 +127,13 @@ def test_parse_seed_rejects_with_message(raw):
 
 def test_long_and_bad_inputs_from_the_api_return_messages(cfg, tmp_path):
     eng, _ = _engine(cfg, tmp_path)
-    _, md, _ = demo.handle_request(eng, "x" * (demo.MAX_PROMPT_CHARS + 1), "", "CLIP", "Prompt-faithful", 7.5, 20,
+    _, md, _ = demo.handle_request(eng, "x" * (demo.MAX_PROMPT_CHARS + 1), "", "Base only", "Prompt-faithful", 7.5, 20,
                                    "dpm", -1, [])
     assert "under" in md
-    _, md, _ = demo.handle_request(eng, "a cat", "y" * (demo.MAX_PROMPT_CHARS + 1), "CLIP", "Prompt-faithful", 7.5,
+    _, md, _ = demo.handle_request(eng, "a cat", "y" * (demo.MAX_PROMPT_CHARS + 1), "Base only", "Prompt-faithful", 7.5,
                                    20, "dpm", -1, [])
     assert "negative prompt" in md
-    _, md, _ = demo.handle_request(eng, "a cat", "", "CLIP", "Prompt-faithful", 7.5, 20, "dpm", "abc", [])
+    _, md, _ = demo.handle_request(eng, "a cat", "", "Base only", "Prompt-faithful", 7.5, 20, "dpm", "abc", [])
     assert "Seed" in md
     assert eng.pipe().calls == []
 
@@ -164,10 +164,10 @@ def test_outputs_are_saved_with_sidecars(cfg, tmp_path):
 
 def test_handle_request_returns_message_on_error_and_keeps_history(cfg, tmp_path):
     eng, _ = _engine(cfg, tmp_path)
-    items, md, hist = demo.handle_request(eng, "a cat", "", "Both, side by side", "Prompt-faithful", 7.5, 20, "dpm",
+    items, md, hist = demo.handle_request(eng, "a cat", "", "Base vs BERT → adapter (research)", "Prompt-faithful", 7.5, 20, "dpm",
                                           -1, [])
-    assert len(items) == 2 and "CLIP score" in md and len(hist) == 2
-    items2, md2, hist2 = demo.handle_request(eng, "", "", "CLIP", "Prompt-faithful", 7.5, 20, "dpm", -1, hist)
+    assert len(items) == 2 and "CLIP score" in items[0][1] and "seed" in md and len(hist) == 2
+    items2, md2, hist2 = demo.handle_request(eng, "", "", "Base only", "Prompt-faithful", 7.5, 20, "dpm", -1, hist)
     assert items2 == [] and "Type a prompt" in md2 and hist2 == hist
 
 
@@ -225,7 +225,7 @@ def test_unexpected_errors_become_messages(cfg, tmp_path):
             raise RuntimeError("CUDA out of memory. Tried to allocate 2 GiB")
 
     eng, _ = _engine(cfg, tmp_path, pipe=BrokenPipe())
-    items, md, hist = demo.handle_request(eng, "a cat", "", "CLIP", "Prompt-faithful", 7.5, 20, "dpm", 1, ["old"])
+    items, md, hist = demo.handle_request(eng, "a cat", "", "Base only", "Prompt-faithful", 7.5, 20, "dpm", 1, ["old"])
     assert items == [] and "Generation failed" in md and "out of memory" in md and hist == ["old"]
 
 
@@ -254,3 +254,86 @@ def test_gradio_app_builds(cfg, tmp_path):
     eng, _ = _engine(cfg, tmp_path)
     app = demo.build_app(eng)
     assert app is not None and hasattr(app, "launch")
+    style = demo.launch_style()
+    assert set(style) == {"theme", "css", "head"} and "Fraunces" in style["head"] and "--paper" in style["css"]
+
+
+# ---------------------------------------------------------------- base vs LoRA
+
+
+class _LoraFakePipe(_FakePipe):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.lora_on, self.on_per_call, self.loaded = False, [], None
+
+    def load_lora_weights(self, path, weight_name=None, adapter_name=None):
+        self.loaded = (path, adapter_name)
+
+    def enable_lora(self):
+        self.lora_on = True
+
+    def disable_lora(self):
+        self.lora_on = False
+
+    def __call__(self, **kw):
+        self.on_per_call.append(self.lora_on)
+        return super().__call__(**kw)
+
+
+def _lora_engine(cfg, tmp_path, with_weights=True):
+    lora_dir = tmp_path / "lora"
+    lora_dir.mkdir()
+    if with_weights:
+        (lora_dir / "pytorch_lora_weights.safetensors").write_bytes(b"w")
+    cfg["demo"]["save_outputs"] = False
+    pipe = _LoraFakePipe()
+    eng = demo.DemoEngine(cfg, {"lora_dir": lora_dir, "bert_adapter_ckpt": tmp_path / "x.pt"}, pipe=pipe,
+                          bert=LazyBertEmbeds(cfg, tmp_path / "x.pt", encoder=_FakeBertEncoder()), scorer=_FakeScorer())
+    return eng, pipe
+
+
+def test_base_vs_lora_uses_one_seed_and_lora_only_on_the_right(cfg, tmp_path):
+    eng, pipe = _lora_engine(cfg, tmp_path)
+    results = eng.run("a dog on a beach", seed=-1)  # default mode: Base vs LoRA
+    assert [r.info["encoder"] for r in results] == ["clip", "clip_lora"]
+    assert results[0].info["seed"] == results[1].info["seed"]
+    assert pipe.on_per_call == [False, True] and pipe.loaded is not None
+    eng.run("a dog on a beach", mode="Base only", seed=3)
+    assert pipe.on_per_call[-1] is False  # base after LoRA really runs without it
+
+
+def test_lora_mode_without_weights_explains_itself(cfg, tmp_path):
+    eng, pipe = _lora_engine(cfg, tmp_path, with_weights=False)
+    items, md, hist = demo.handle_request(eng, "a cat", "", "Base vs LoRA", "Prompt-faithful", 7.5, 20, "dpm", 1, [])
+    assert items == [] and "notebook 08" in md and hist == []
+    items, md, _ = demo.handle_request(eng, "a cat", "", "Base only", "Prompt-faithful", 7.5, 20, "dpm", 1, [])
+    assert len(items) == 1
+
+
+@pytest.mark.parametrize("prompt, kinds", [
+    ("three apples on a plate", {"Counting"}),
+    ("a giraffe standing to the right of an elephant", {"Spatial"}),
+    ("a red cube on a blue sphere", {"Two colours"}),
+    ("a street sign that says OPEN 24 HOURS", {"Text"}),
+    ("5 balloons in the sky", {"Counting"}),
+    ('a shop window with the word "SALE"', {"Text"}),
+    ("a corgi wearing sunglasses on a beach at sunset", set()),
+    ("a red apple on a table", set()),
+])
+def test_prompt_hints(prompt, kinds):
+    got = {h.split(":")[0] for h in demo.prompt_hints(prompt)}
+    assert {k.split()[0] for k in got} == {k.split()[0] for k in kinds}
+
+
+def test_info_markdown_includes_hints(cfg, tmp_path):
+    eng, _ = _engine(cfg, tmp_path)
+    md = demo.info_markdown(eng.run("two dogs to the left of a car", mode="Base only", seed=1))
+    assert "What this prompt tests" in md and "Counting" in md and "Spatial" in md
+
+
+def test_figure_updates_hide_unused_slots():
+    one = demo.figure_updates([("IMG", "Stock SD 1.5 · CLIP score 30.00 · 4.5 s")])
+    assert one[0][0] == "IMG" and one[0][2] is True and "a — Stock SD 1.5" in one[0][1] and "4.5 s" in one[0][1]
+    assert one[1] == (None, "", False)
+    two = demo.figure_updates([("A", "Stock SD 1.5 · x"), ("B", "+ COCO LoRA (ours) · y")])
+    assert "b — + COCO LoRA (ours)" in two[1][1] and all(t[2] for t in two)

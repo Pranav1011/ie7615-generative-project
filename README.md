@@ -304,32 +304,33 @@ Each of the 88 probe images was labeled 1/0 on the rubric items its prompt tests
 - **The adapter's safety flags** (25) shrink the shared subset more than any other setting. The dropped captions are likely among BERT's worst images, so dropping them probably makes BERT's scores look slightly better, not worse.
 
 ## Live demo
-Notebook 07 opens a Gradio app on a Colab T4 and prints a public `https://….gradio.live` link.
-- **What you type:** any prompt, an optional negative prompt, the text encoder, and a preset or your own guidance, steps, sampler and seed. The encoder can be CLIP (native), BERT through our adapter, or both side by side with the same seed.
-- **What you get:** the image(s), each with its CLIP score (ViT-B/32), generation time and exact settings, plus a strip of the session's images.
+Notebook 07 opens a Gradio page on a Colab T4 and prints a public `https://….gradio.live` link. The page has one prompt box and one button.
 
-Every image is saved with a JSON sidecar to `outputs/demo/` on Drive.
+**What you see:** two images from Stable Diffusion 1.5 with the same seed:
+- **a**: the model as shipped;
+- **b**: the model with our COCO-trained LoRA (notebook 08).
 
-| Preset | Settings | Why (Milestone 3) |
-|---|---|---|
-| Prompt-faithful (default) | DPM-Solver++, 20 steps, s = 7.5 | Matches stock SD's alignment (−0.02, CI spans 0) at 2.3× its speed; s = 15 adds nothing significant |
-| Realistic | DPM-Solver++, 20 steps, s = 3 | Best FID/KID |
-| Fast | DPM-Solver++, 10 steps, s = 7.5 | 4.9× faster than stock; −0.17 CLIP score vs 20 steps |
-| Stock SD 1.5 | PNDM, 50 steps, s = 7.5 | The model as shipped |
+Each image is captioned with its CLIP score (ViT-B/32) and generation time.
 
-**Expect failures** on counting beyond two, left/right relations, colour binding across two objects, and text inside images (see the Milestone 3 probes).
+**Settings:** every prompt uses DPM-Solver++ at 20 steps with guidance 7.5. In Milestone 3 that setting matched stock SD's alignment at 2.3× its speed. Each image takes about 5 s, so about 10 s per prompt.
+
+**Known-limit notes:** prompts that hit one get a short note backed by our Milestone 3 probe rubric:
+- counting: CLIP drew the right count in 3/8 probe images;
+- left/right and "on top of": 6/16;
+- two colours on two objects: 9/20;
+- text inside images: garbled in every setting.
 
 **How it behaves:**
-- **Bad input:** an empty prompt or an out-of-range setting returns a message instead of an error.
+- **Bad input:** an empty or overlong prompt returns a message instead of an error.
 - **Long prompts:** prompts longer than CLIP's 77 tokens get a truncation warning.
-- **Safety checker:** if it blacks out an image, the demo says so and suggests another seed.
+- **Safety checker:** if it blacks out an image, the page says so.
+- **Concurrency:** one generation runs at a time.
+- **Records:** every image is saved with a JSON sidecar to `outputs/demo/` on Drive.
+- **Access:** without a Colab secret `DEMO_PASSWORD`, the link is open to anyone who has it.
 
-**Running it:**
-- **Speed:** about 5 s per image after a 1–2 minute warm-up; side by side takes about 10 s.
-- **Access:** the share link is open to anyone who has it, unless you add a Colab secret `DEMO_PASSWORD`. Then the demo asks for username `demo` and that password.
-- **Rehearsal:** the cell before the launch renders the 10 example prompts in `demo.example_prompts`, none of which were used in evaluation, so the team can check them before going live.
+**Rehearsal:** before launching, the notebook renders the 10 example prompts in `demo.example_prompts`, none of them used in evaluation, as base-vs-LoRA pairs.
 
-The engine is UI-free and unit-tested on CPU with a fake pipeline (`tests/test_demo.py`). The app itself was driven over HTTP on localhost with that pipeline.
+**Under the hood:** `DemoEngine` also supports LoRA-only, base-only and base-vs-BERT views (`demo.MODES`), but the page doesn't expose them. The engine is UI-free and unit-tested on CPU with a fake pipeline (`tests/test_demo.py`). The page was driven in Chrome with Playwright against that pipeline.
 
 ## Enhanced model: LoRA fine-tune on COCO (in progress)
 Notebook 08 trains a LoRA for Stable Diffusion 1.5 with its own CLIP text encoder. The base weights stay frozen.
