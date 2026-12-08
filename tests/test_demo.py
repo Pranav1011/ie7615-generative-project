@@ -302,12 +302,42 @@ def test_base_vs_lora_uses_one_seed_and_lora_only_on_the_right(cfg, tmp_path):
     assert pipe.on_per_call[-1] is False  # base after LoRA really runs without it
 
 
-def test_lora_mode_without_weights_explains_itself(cfg, tmp_path):
+def test_missing_lora_falls_back_to_the_stock_image_with_a_note(cfg, tmp_path):
     eng, pipe = _lora_engine(cfg, tmp_path, with_weights=False)
     items, md, hist = demo.handle_request(eng, "a cat", "", "Base vs LoRA", "Prompt-faithful", 7.5, 20, "dpm", 1, [])
-    assert items == [] and "notebook 08" in md and hist == []
-    items, md, _ = demo.handle_request(eng, "a cat", "", "Base only", "Prompt-faithful", 7.5, 20, "dpm", 1, [])
-    assert len(items) == 1
+    assert len(items) == 1 and items[0][1].startswith("Stock SD 1.5") and "notebook 08" in md
+    assert pipe.on_per_call == [False]  # the stock image was made once, without the LoRA
+    with pytest.raises(demo.DemoInputError, match="notebook 08"):  # asking for the LoRA alone still explains itself
+        eng.run("a cat", mode="LoRA only", seed=1)
+
+
+def test_failed_lora_load_cleans_up_and_can_retry(cfg, tmp_path):
+    eng, pipe = _lora_engine(cfg, tmp_path)
+    deleted, attempts = [], []
+
+    def flaky_load(path, weight_name=None, adapter_name=None):
+        attempts.append(adapter_name)
+        if len(attempts) == 1:
+            raise RuntimeError("CUDA out of memory")
+        pipe.loaded = (path, adapter_name)
+
+    pipe.load_lora_weights = flaky_load
+    pipe.delete_adapters = lambda name: deleted.append(name)
+    first = eng.run("a cat", seed=1)
+    assert [r.info["encoder"] for r in first] == ["clip"] and deleted == ["coco"]
+    second = eng.run("a cat", seed=1)  # the next request retries the load and succeeds
+    assert [r.info["encoder"] for r in second] == ["clip", "clip_lora"] and len(attempts) == 2
+
+
+@pytest.mark.parametrize("prompt", ["a black and white photo of a cat", "a dog's bone and a cat's toy",
+                                    "a programmer at a text editor", "a glass of orange juice on a white table"])
+def test_prompt_hints_ignore_false_positives(prompt):
+    assert demo.prompt_hints(prompt) == []
+
+
+def test_binding_hint_uses_the_binding_probes_number():
+    (note,) = demo.prompt_hints("a blue bird on a red mailbox")
+    assert "2 of 12" in note and "9 of 20" not in note
 
 
 @pytest.mark.parametrize("prompt, kinds", [

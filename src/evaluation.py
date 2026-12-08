@@ -327,16 +327,18 @@ def run_eval_setting(pipe, cfg: dict, paths: dict, setting: dict, eval_set: list
     scheduler, steps = setting_sampler(cfg, setting)
     set_scheduler(pipe, scheduler)
     _encoder_kwargs(setting["encoder"], "", bert, lora_id)  # fail early on a missing BERT encoder or LoRA
-    _use_lora(pipe, setting["encoder"] == "clip_lora")
     rows = []
-    for r in tqdm(eval_set, desc=setting["id"]):
-        prompt = {"id": r["name"], "prompt": r["caption"]}
-        _, meta = _run_one(pipe, root, f"eval/{setting['id']}", r["name"], sweep="m3_eval",
-                           encoder=setting["encoder"], prompt=prompt, seed=r["seed"], steps=steps,
-                           guidance=setting["guidance_scale"], height=g["height"], width=g["width"],
-                           **_encoder_kwargs(setting["encoder"], r["caption"], bert, lora_id))
-        rows.append({**meta, "setting": setting["id"], "image_id": r["image_id"], "index": r["index"]})
-    _use_lora(pipe, False)
+    try:
+        _use_lora(pipe, setting["encoder"] == "clip_lora")
+        for r in tqdm(eval_set, desc=setting["id"]):
+            prompt = {"id": r["name"], "prompt": r["caption"]}
+            _, meta = _run_one(pipe, root, f"eval/{setting['id']}", r["name"], sweep="m3_eval",
+                               encoder=setting["encoder"], prompt=prompt, seed=r["seed"], steps=steps,
+                               guidance=setting["guidance_scale"], height=g["height"], width=g["width"],
+                               **_encoder_kwargs(setting["encoder"], r["caption"], bert, lora_id))
+            rows.append({**meta, "setting": setting["id"], "image_id": r["image_id"], "index": r["index"]})
+    finally:
+        _use_lora(pipe, False)  # even after an interrupt, later 'stock' images must not use the LoRA
     return rows
 
 
@@ -351,17 +353,19 @@ def run_probes(pipe, cfg: dict, paths: dict, bert: LazyBertEmbeds | None = None,
     set_scheduler(pipe, m3["scheduler"])
     encoders = [e for e in m3["probe_encoders"] if e != "clip_lora" or lora_id]
     rows = []
-    for enc in encoders:
-        _use_lora(pipe, enc == "clip_lora")
-        for p in tqdm(m3["probe_prompts"], desc=f"probes [{enc}]"):
-            for k in m3["probe_seeds"]:
-                seed = cfg["seed"] + k
-                _, meta = _run_one(pipe, root, f"probe/{enc}", f"{p['id']}_seed{seed}", sweep="m3_probe",
-                                   encoder=enc, prompt=p, seed=seed, steps=m3["steps"],
-                                   guidance=m3["probe_guidance_scale"], height=g["height"], width=g["width"],
-                                   **_encoder_kwargs(enc, p["prompt"], bert, lora_id))
-                rows.append({**meta, "category": p["category"], "probe_seed": k})
-    _use_lora(pipe, False)
+    try:
+        for enc in encoders:
+            _use_lora(pipe, enc == "clip_lora")
+            for p in tqdm(m3["probe_prompts"], desc=f"probes [{enc}]"):
+                for k in m3["probe_seeds"]:
+                    seed = cfg["seed"] + k
+                    _, meta = _run_one(pipe, root, f"probe/{enc}", f"{p['id']}_seed{seed}", sweep="m3_probe",
+                                       encoder=enc, prompt=p, seed=seed, steps=m3["steps"],
+                                       guidance=m3["probe_guidance_scale"], height=g["height"], width=g["width"],
+                                       **_encoder_kwargs(enc, p["prompt"], bert, lora_id))
+                    rows.append({**meta, "category": p["category"], "probe_seed": k})
+    finally:
+        _use_lora(pipe, False)
     order = {e: i for i, e in enumerate(m3["probe_encoders"])}
     pids = {p["id"]: i for i, p in enumerate(m3["probe_prompts"])}
     rows.sort(key=lambda r: (pids[r["prompt_id"]], order[r["encoder"]], r["probe_seed"]))
@@ -387,8 +391,11 @@ def write_label_sheet(probe_rows: list[dict], path: Path) -> int:
     fields = ["prompt_id", "category", "prompt", "encoder", "seed", "path", *LABEL_COLUMNS, "notes"]
     existing = []
     if path.exists():
-        with open(path, newline="", encoding="utf-8") as f:
-            existing = list(csv.DictReader(f))
+        # utf-8-sig: a sheet re-saved from Excel or Google Sheets may start with a byte-order mark.
+        with open(path, newline="", encoding="utf-8-sig") as f:
+            reader = csv.DictReader(f)
+            existing = list(reader)
+            fields += [c for c in (reader.fieldnames or []) if c not in fields]  # keep columns the team added
     have = {(r["prompt_id"], r["encoder"], str(r["seed"])) for r in existing}
     new = [{"prompt_id": r["prompt_id"], "category": r["category"], "prompt": r["prompt_text"],
             "encoder": r["encoder"], "seed": r["seed"], "path": r["path"], **{c: "" for c in LABEL_COLUMNS},
@@ -396,7 +403,9 @@ def write_label_sheet(probe_rows: list[dict], path: Path) -> int:
     if not new:
         print(f"[keep] {path.name} already has every probe image; labels untouched")
         return 0
-    write_csv(existing + new, path, fields)
+    tmp = path.with_name(path.name + ".part")
+    write_csv(existing + new, tmp, fields)
+    tmp.replace(path)  # atomic: an interrupted write never truncates the existing labels
     print(f"{path.name}: added {len(new)} unlabeled rows, kept {len(existing)} existing rows")
     return len(new)
 

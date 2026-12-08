@@ -487,3 +487,31 @@ def test_sampler_comparison_includes_lora_rows(cfg):
              "elapsed_sec_mean": 5.0} for s in settings]
     df = ev.sampler_comparison(pd.DataFrame(rows), cfg, settings)
     assert {"lora_s7.5", "lora_s3"} <= set(df["setting"]) and "bert_s7.5" not in set(df["setting"])
+
+
+def test_label_sheet_survives_bom_and_keeps_extra_columns(tmp_path):
+    sheet = tmp_path / "labels.csv"
+    sheet.write_bytes("﻿prompt_id,category,prompt,encoder,seed,path,objects_correct,reviewer\n"
+                      "a1,c,p,clip,42,x.png,1,hanisha\n".encode("utf-8"))
+    rows = [{"prompt_id": "a1", "category": "c", "prompt_text": "p", "encoder": "clip", "seed": 42, "path": "x.png"},
+            {"prompt_id": "a1", "category": "c", "prompt_text": "p", "encoder": "clip_lora", "seed": 42, "path": "y.png"}]
+    assert ev.write_label_sheet(rows, sheet) == 1
+    df = pd.read_csv(sheet)
+    assert list(df["reviewer"].fillna("")) == ["hanisha", ""] and df.loc[0, "objects_correct"] == 1
+    assert not (tmp_path / "labels.csv.part").exists()
+
+
+def test_lora_is_switched_off_even_if_generation_is_interrupted(cfg, tmp_path):
+    eval_set, _ = ev.eval_and_reference_records(cfg, _records())
+
+    class Interrupting(_LoraPipe):
+        def __call__(self, **kw):
+            if len(self.calls) == 2:
+                raise KeyboardInterrupt
+            return super().__call__(**kw)
+
+    pipe = Interrupting()
+    with pytest.raises(KeyboardInterrupt):
+        ev.run_eval_setting(pipe, cfg, _paths(tmp_path), {"id": "lora_s7.5", "encoder": "clip_lora",
+                                                          "guidance_scale": 7.5}, eval_set, lora_id={"lora_sha256": "a"})
+    assert pipe.lora_on is False

@@ -27,22 +27,27 @@ MODES = {"Base vs LoRA": ["clip", "clip_lora"], "LoRA only": ["clip_lora"], "Bas
          "Base vs BERT → adapter (research)": ["clip", "bert_projected"]}
 DEFAULT_MODE = "Base vs LoRA"
 CLIP_MAX_TOKENS = 77
+MAX_PROMPT_CHARS = 1000      # CLIP reads 77 tokens anyway; this stops multi-MB inputs from a public link
+MAX_SEED = 2**32 - 1         # torch.Generator.manual_seed accepts 0 .. 2**64-1; keep seeds readable
 
 # Known limits, detected from the prompt text and backed by our Milestone 3 probe rubric
-# (outputs/milestone3/logs/probe_label_summary.csv, CLIP rows): count 3/8, spatial 6/16,
-# attributes 9/20; text in images was garbled in every setting we tested.
+# (outputs/milestone3/logs/probe_labels.csv, CLIP rows): counting probes 3/8 right count,
+# spatial-relation probes 6/16, attribute-binding probes 2/12 right attributes; text in
+# images was garbled in every setting we tested.
 _NUMBER = r"\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[2-9]|1[0-2])\b"  # object counts, not "24 hours"
 _SPATIAL = (r"\b(left of|right of|to the left|to the right|above|below|under|underneath|on top of|behind|"
             r"in front of|beside|next to|between)\b")
 _COLOURS = r"\b(red|blue|green|yellow|orange|purple|pink|black|white|brown|gray|grey|gold|silver)\b"
-_TEXT = r"(\"[^\"]+\"|'[^']+'|\b(says|saying|written|reads|text|logo|sign that|lettering|caption)\b)"
+_NOT_COLOUR_PAIRS = r"\bblack and white\b|\bblack-and-white\b|\borange juice\b"   # one style/thing, not two colours
+# Quoted text (quotes at word boundaries, so possessives like "dog's" don't count) or words that ask for lettering.
+_TEXT = r"((?<!\w)\"[^\"]+\"(?!\w)|(?<!\w)'[^']+'(?!\w)|\b(says|saying|written|reads|logo|sign that|lettering|the word)\b)"
 HINTS = [
     ("counting", _NUMBER, "Counting: SD 1.5 often gets exact numbers wrong. CLIP drew the right count in only 3 of 8 "
                           "of our counting probe images."),
     ("spatial", _SPATIAL, "Spatial relation: placement words like 'left of' or 'on top of' are weakly followed. "
                           "CLIP got the relation right in 6 of 16 probe images."),
-    ("binding", None, "Two colours: colours often attach to the wrong object (attribute binding was right in 9 of 20 "
-                      "probe images)."),
+    ("binding", None, "Two colours: colours often attach to the wrong object. CLIP got the attributes right in only "
+                      "2 of 12 attribute-binding probe images."),
     ("text", _TEXT, "Text in images: SD 1.5 renders letters as gibberish in every setting we tested."),
 ]
 
@@ -52,12 +57,13 @@ def prompt_hints(prompt: str) -> list[str]:
     p = (prompt or "").lower()
     out = []
     for kind, pattern, note in HINTS:
-        hit = len(set(re.findall(_COLOURS, p))) >= 2 if kind == "binding" else re.search(pattern, p) is not None
+        if kind == "binding":
+            hit = len(set(re.findall(_COLOURS, re.sub(_NOT_COLOUR_PAIRS, " ", p)))) >= 2
+        else:
+            hit = re.search(pattern, p) is not None
         if hit:
             out.append(note)
     return out
-MAX_PROMPT_CHARS = 1000      # CLIP reads 77 tokens anyway; this stops multi-MB inputs from a public link
-MAX_SEED = 2**32 - 1         # torch.Generator.manual_seed accepts 0 .. 2**64-1; keep seeds readable
 
 
 def parse_seed(seed) -> int:
@@ -124,8 +130,22 @@ class DemoEngine:
         from .lora import load_lora
         from .utils import ensure_compatible_torchao
 
-        ensure_compatible_torchao()
-        load_lora(pipe, Path(self.paths["lora_dir"]), self.cfg["lora"]["adapter_name"])
+        adapter = self.cfg["lora"]["adapter_name"]
+        try:
+            ensure_compatible_torchao()
+            load_lora(pipe, Path(self.paths["lora_dir"]), adapter)
+        except Exception:
+            import traceback
+
+            traceback.print_exc()
+            # A load that failed partway may have registered the adapter; remove it so a retry can work.
+            if hasattr(pipe, "delete_adapters"):
+                try:
+                    pipe.delete_adapters(adapter)
+                except Exception:
+                    pass
+            pipe._ie7615_lora = None
+            return False
         return True
 
     def scorer(self):
@@ -206,8 +226,8 @@ class DemoEngine:
         with self._lock:
             pipe = self.pipe()
             if encoder == "clip_lora" and not self.lora_ready():
-                raise DemoInputError("Our LoRA isn't trained yet (run notebook 08). Showing it needs its weights on "
-                                     "Drive; use 'Base only' until then.")
+                raise DemoInputError("Our LoRA isn't available: no weights on Drive (run notebook 08) or it failed "
+                                     "to load.")
             if getattr(pipe, "_ie7615_lora", None):
                 from .lora import set_lora
 
@@ -257,11 +277,22 @@ class DemoEngine:
         """One image per variant in the mode. Side-by-side modes share one seed, so only the model differs."""
         if mode not in MODES:
             raise DemoInputError(f"Unknown mode {mode!r}.")
+        variants = list(MODES[mode])
+        fallback_note = None
+        if "clip_lora" in variants and len(variants) > 1:
+            with self._lock:
+                ready = self.lora_ready()
+            if not ready:  # show the stock model rather than nothing
+                variants = [v for v in variants if v != "clip_lora"]
+                fallback_note = ("Our LoRA isn't available (no weights on Drive, or it failed to load), so only the "
+                                 "stock model is shown. Train it in notebook 08.")
         results, seed = [], kwargs.pop("seed", -1)
-        for enc in MODES[mode]:
+        for enc in variants:
             r = self.generate(prompt, encoder=enc, seed=seed, **kwargs)
             seed = r.info["seed"]
             results.append(r)
+        if fallback_note:
+            results[0].warnings.append(fallback_note)
         return results
 
 

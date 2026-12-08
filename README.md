@@ -289,7 +289,7 @@ Each of the 11 probe prompts targets one skill. Each ran with 4 seeds and both e
 
 Each of the 88 probe images was labeled 1/0 on the rubric items its prompt tests; items it doesn't test are left out (– in the table). **The labels were assigned by an LLM (Claude) from visual inspection of the probe grids, then reviewed against the images by a team member, who reached the same conclusions.** They are a structured qualitative check, not a measured benchmark. Every label and its one-line reason is in [`probe_labels.csv`](outputs/milestone3/logs/probe_labels.csv), and the counts in [`probe_label_summary.csv`](outputs/milestone3/logs/probe_label_summary.csv).
 
-- **CLIP draws the right objects in 34/44 images, but binds attributes correctly in only 9/20 and gets spatial relations right in 6/16.**
+- **CLIP draws the right objects in 34/44 images, but gets the named attributes right in only 9/20, and in only 2/12 on the attribute-binding probes themselves (the other 7 correct are real-caption attributes such as 'dried grasses'). It gets spatial relations right in 6/16.**
   - Attribute binding is the clearest failure: "a red cube on top of a blue sphere" never shows a blue sphere (0/4), and colour moves to the wrong object on "a yellow car next to a green bicycle".
   - "A cat to the left of a dog" fails on all 4 seeds; "a cup on top of a stack of books" succeeds on all 4.
 - **Counting is weak for both encoders.** "Three apples on a plate" is never exactly right (CLIP 0/4: four or more apples). "Two dogs in the snow" is right on 3/4 (CLIP) and 4/4 (BERT).
@@ -317,7 +317,7 @@ Each image is captioned with its CLIP score (ViT-B/32) and generation time.
 **Known-limit notes:** prompts that hit one get a short note backed by our Milestone 3 probe rubric:
 - counting: CLIP drew the right count in 3/8 probe images;
 - left/right and "on top of": 6/16;
-- two colours on two objects: 9/20;
+- two colours on two objects: attributes right in 2/12 attribute-binding probe images;
 - text inside images: garbled in every setting.
 
 **How it behaves:**
