@@ -23,12 +23,16 @@ SCHEDULERS = {
 }
 
 
-def load_pipeline(cfg: dict, scheduler: str | None = None, device: str | None = None):
-    """Load SD 1.5 in fp16 on GPU, with attention slicing on to fit a 16 GB T4."""
+def load_pipeline(cfg: dict, scheduler: str | None = None, device: str | None = None, half_on_mps: bool = False):
+    """Load SD 1.5 in fp16 on CUDA, with attention slicing on to fit a 16 GB T4.
+
+    Other devices get fp32, so evaluation numbers don't change with the machine. half_on_mps (the
+    live demo and gallery only) also uses fp16 on an Apple GPU: about 10 s an image on an M3 Pro.
+    """
     from diffusers import StableDiffusionPipeline
 
     device = device or get_device()
-    dtype = torch.float16 if device == "cuda" else torch.float32
+    dtype = torch.float16 if device == "cuda" or (half_on_mps and device == "mps") else torch.float32
     m = cfg["models"]
     revision = (m.get("revisions") or {}).get("diffusion")
     kwargs = {"torch_dtype": dtype, "revision": revision}

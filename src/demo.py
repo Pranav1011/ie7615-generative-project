@@ -111,7 +111,7 @@ class DemoEngine:
         if self._pipe is None:
             from .generate import load_pipeline
 
-            self._pipe = load_pipeline(self.cfg)
+            self._pipe = load_pipeline(self.cfg, half_on_mps=True)
         return self._pipe
 
     def bert(self) -> LazyBertEmbeds:

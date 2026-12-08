@@ -332,6 +332,36 @@ Each image is captioned with its CLIP score (ViT-B/32) and generation time.
 
 **Under the hood:** `DemoEngine` also supports LoRA-only, base-only and base-vs-BERT views (`demo.MODES`), but the page doesn't expose them. The engine is UI-free and unit-tested on CPU with a fake pipeline (`tests/test_demo.py`). The page was driven in Chrome with Playwright against that pipeline.
 
+### Running the demo on a Mac (no Colab)
+The same page runs locally on an Apple-silicon Mac, using its GPU (MPS) in fp16. Download `pytorch_lora_weights.safetensors` from `ie7615-generative/checkpoints/lora_coco/` on Drive into a folder, then:
+```bash
+.venv/bin/python scripts/run_demo_local.py --lora-dir ~/Downloads/lora_coco
+```
+It warms up with one pair, then opens `http://127.0.0.1:7860`.
+
+**Speed:** measured on an M3 Pro at the demo settings (DPM-Solver++, 20 steps), after a warm-up image:
+- **Stock SD 1.5:** 9.9 s per image.
+- **With a rank-16 LoRA attached:** 10.3 s per image.
+- **Per prompt:** about 20 s.
+- **Images:** none came out black in fp16.
+
+### Static gallery (GitHub Pages)
+`docs/gallery/` is a static page of base-vs-LoRA pairs for the 18 prompts in config `gallery`, all with seed 7. The prompts cover four groups: everyday scenes, animals, style and imagination, and four known-limit probes. Every prompt is shown and nothing is regenerated. It needs no server, so it is the fallback if no live demo is available.
+```bash
+.venv/bin/python scripts/build_gallery.py --lora-dir ~/Downloads/lora_coco   # resumable
+.venv/bin/python scripts/build_gallery.py --render-only                     # rebuild index.html only
+```
+`tests/test_gallery.py` covers these cases:
+- every pair uses one seed, with the LoRA only on the right;
+- a rerun reuses finished pairs, unless the seed or settings changed;
+- editing or reordering the prompt list never pairs an image with the wrong prompt;
+- an interrupted rerun keeps pairs it hadn't reached yet;
+- building refuses to run without the LoRA;
+- the page isn't rendered from a partial gallery, since it claims every prompt is shown;
+- prompts are HTML-escaped on the page.
+
+The live demo and gallery load SD 1.5 in fp16 on an Apple GPU. All other code keeps fp32 off CUDA, so evaluation numbers don't depend on the machine.
+
 ## Enhanced model: LoRA fine-tune on COCO (in progress)
 Notebook 08 trains a LoRA for Stable Diffusion 1.5 with its own CLIP text encoder. The base weights stay frozen.
 
