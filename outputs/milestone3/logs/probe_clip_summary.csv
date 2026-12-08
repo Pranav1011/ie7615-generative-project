@@ -1,23 +1,34 @@
 category,prompt_id,encoder,n,mean,std
 attribute binding,a1_color_binding,bert_projected,4,30.972,1.02
 attribute binding,a1_color_binding,clip,4,32.518,0.937
+attribute binding,a1_color_binding,clip_lora,4,33.357,0.882
 attribute binding,a2_two_objects_colors,bert_projected,4,26.112,1.584
 attribute binding,a2_two_objects_colors,clip,4,32.949,1.973
+attribute binding,a2_two_objects_colors,clip_lora,4,29.984,3.098
 attribute binding,a3_material,bert_projected,4,30.074,3.329
 attribute binding,a3_material,clip,4,30.984,1.336
+attribute binding,a3_material,clip_lora,4,32.263,1.22
 counting,c1_three,bert_projected,4,28.405,3.375
 counting,c1_three,clip,4,30.763,1.452
+counting,c1_three,clip_lora,4,32.912,1.839
 counting,c2_two,bert_projected,4,27.829,3.213
 counting,c2_two,clip,4,31.211,2.853
+counting,c2_two,clip_lora,4,31.825,1.218
 real caption,r1_coco_zebra,bert_projected,4,28.076,1.866
 real caption,r1_coco_zebra,clip,4,31.587,1.479
-real caption,r2_coco_train,bert_projected,4,25.172,1.742
-real caption,r2_coco_train,clip,4,29.383,1.023
+real caption,r1_coco_zebra,clip_lora,4,31.039,1.682
+real caption,r2_coco_train,bert_projected,4,25.173,1.741
+real caption,r2_coco_train,clip,4,29.383,1.027
+real caption,r2_coco_train,clip_lora,4,29.131,1.136
 spatial relation,s1_left_of,bert_projected,4,28.122,3.076
 spatial relation,s1_left_of,clip,4,32.265,2.525
+spatial relation,s1_left_of,clip_lora,4,32.442,1.768
 spatial relation,s2_on_top,bert_projected,4,27.922,3.259
 spatial relation,s2_on_top,clip,4,30.956,1.528
+spatial relation,s2_on_top,clip_lora,4,30.123,2.425
 style,t1_watercolor,bert_projected,4,21.159,2.381
 style,t1_watercolor,clip,4,34.781,1.24
+style,t1_watercolor,clip_lora,4,35.587,1.15
 style,t2_pixel_art,bert_projected,4,27.537,2.747
 style,t2_pixel_art,clip,4,33.63,0.604
+style,t2_pixel_art,clip_lora,4,32.35,1.412

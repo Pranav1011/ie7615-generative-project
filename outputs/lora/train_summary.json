@@ -1,0 +1,55 @@
+{
+  "steps_done": 2000,
+  "resumed_from": 20,
+  "n_train_images": 5000,
+  "sec_per_step": 1.291,
+  "peak_vram_gb": 3.33,
+  "final_weights": "/content/drive/MyDrive/ie7615-generative/checkpoints/lora_coco/pytorch_lora_weights.safetensors",
+  "loss_ema": 0.16156,
+  "lora_config": {
+    "n_train_images": 5000,
+    "rank": 16,
+    "alpha": 16,
+    "target_modules": [
+      "to_q",
+      "to_k",
+      "to_v",
+      "to_out.0"
+    ],
+    "learning_rate": 0.0001,
+    "weight_decay": 0.01,
+    "warmup_steps": 100,
+    "batch_size": 4,
+    "max_steps": 2000,
+    "timing_steps": 20,
+    "caption_dropout": 0.1,
+    "gradient_checkpointing": true,
+    "save_every": 250,
+    "log_every": 25,
+    "preview_every": 500,
+    "preview_prompts": [
+      "a dog running on a beach",
+      "a kitchen with a wooden table and chairs",
+      "a man riding a bicycle down a city street"
+    ],
+    "adapter_name": "coco"
+  },
+  "timestamp_utc": "2026-12-08T00:04:58+00:00",
+  "environment": {
+    "python": "3.13.16",
+    "packages": {
+      "torch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130",
+      "diffusers": "0.42.1",
+      "transformers": "5.22.1",
+      "accelerate": "1.15.0",
+      "safetensors": "0.8.0",
+      "pycocotools": "2.0.11",
+      "numpy": "2.4.6",
+      "pillow": "13.0.0"
+    },
+    "cuda_available": true,
+    "gpu": "Tesla T4",
+    "cuda": "13.0"
+  }
+}

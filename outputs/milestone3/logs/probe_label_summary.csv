@@ -3,11 +3,16 @@
 category,encoder,,,,,,,,,,,,
 attribute binding,bert_projected,0.083,12,0.0,12,,0,0.0,8,,0,0.667,12
 attribute binding,clip,0.5,12,0.167,12,,0,0.25,8,,0,0.0,12
+attribute binding,clip_lora,0.417,12,0.167,12,,0,0.125,8,,0,0.0,12
 counting,bert_projected,0.375,8,,0,0.5,8,,0,,0,0.875,8
 counting,clip,1.0,8,,0,0.375,8,,0,,0,0.0,8
+counting,clip_lora,1.0,8,,0,0.625,8,,0,,0,0.0,8
 real caption,bert_projected,0.125,8,0.125,8,,0,,0,,0,1.0,8
 real caption,clip,0.875,8,0.875,8,,0,,0,,0,0.0,8
+real caption,clip_lora,0.75,8,0.875,8,,0,,0,,0,0.0,8
 spatial relation,bert_projected,0.25,8,,0,,0,0.125,8,,0,0.875,8
 spatial relation,clip,0.625,8,,0,,0,0.5,8,,0,0.0,8
+spatial relation,clip_lora,0.375,8,,0,,0,0.375,8,,0,0.0,8
 style,bert_projected,0.5,8,,0,,0,,0,0.0,8,1.0,8
 style,clip,1.0,8,,0,,0,,0,1.0,8,0.0,8
+style,clip_lora,1.0,8,,0,,0,,0,1.0,8,0.0,8

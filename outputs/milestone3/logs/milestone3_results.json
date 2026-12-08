@@ -37,13 +37,23 @@
       "encoder": "clip",
       "guidance_scale": 7.5,
       "steps": 10
+    },
+    {
+      "id": "lora_s7.5",
+      "encoder": "clip_lora",
+      "guidance_scale": 7.5
+    },
+    {
+      "id": "lora_s3",
+      "encoder": "clip_lora",
+      "guidance_scale": 3.0
     }
   ],
   "scheduler": "dpm",
   "steps": 20,
   "n_eval": 500,
   "n_reference": 4498,
-  "n_scored": 467,
+  "n_scored": 465,
   "nsfw_flagged": {
     "clip_s1": [
       23,
@@ -93,228 +103,294 @@
     "sd_default_pndm50": [],
     "clip_s7.5_dpm10": [
       73
+    ],
+    "lora_s7.5": [
+      179,
+      270,
+      287,
+      476
+    ],
+    "lora_s3": [
+      476,
+      492
     ]
   },
   "image_metrics": [
     {
       "setting": "real_eval",
-      "n": 467,
-      "fid": 77.638,
-      "kid_x1000": -0.288,
-      "kid_x1000_std": 1.053,
-      "is_mean": 16.826,
-      "is_std": 1.654,
+      "n": 465,
+      "fid": 78.008,
+      "kid_x1000": -0.111,
+      "kid_x1000_std": 1.221,
+      "is_mean": 16.636,
+      "is_std": 1.028,
       "n_nsfw_flagged": 0
     },
     {
       "setting": "clip_s1",
-      "n": 467,
-      "fid": 99.8,
-      "kid_x1000": 12.3,
-      "kid_x1000_std": 4.036,
-      "is_mean": 11.935,
-      "is_std": 0.869,
+      "n": 465,
+      "fid": 100.145,
+      "kid_x1000": 12.543,
+      "kid_x1000_std": 4.594,
+      "is_mean": 11.852,
+      "is_std": 1.336,
       "n_nsfw_flagged": 2
     },
     {
       "setting": "clip_s3",
-      "n": 467,
-      "fid": 81.913,
-      "kid_x1000": 1.752,
-      "kid_x1000_std": 1.123,
-      "is_mean": 17.179,
-      "is_std": 2.465,
+      "n": 465,
+      "fid": 82.136,
+      "kid_x1000": 1.905,
+      "kid_x1000_std": 1.375,
+      "is_mean": 16.867,
+      "is_std": 1.45,
       "n_nsfw_flagged": 3
     },
     {
       "setting": "clip_s7.5",
-      "n": 467,
-      "fid": 86.117,
-      "kid_x1000": 5.453,
-      "kid_x1000_std": 2.219,
-      "is_mean": 17.148,
-      "is_std": 2.363,
+      "n": 465,
+      "fid": 86.331,
+      "kid_x1000": 5.646,
+      "kid_x1000_std": 2.35,
+      "is_mean": 16.926,
+      "is_std": 1.557,
       "n_nsfw_flagged": 1
     },
     {
       "setting": "clip_s15",
-      "n": 467,
-      "fid": 87.657,
-      "kid_x1000": 7.192,
-      "kid_x1000_std": 2.034,
-      "is_mean": 16.201,
-      "is_std": 1.744,
+      "n": 465,
+      "fid": 87.814,
+      "kid_x1000": 7.345,
+      "kid_x1000_std": 2.119,
+      "is_mean": 15.885,
+      "is_std": 1.6,
       "n_nsfw_flagged": 4
     },
     {
       "setting": "bert_s7.5",
-      "n": 467,
-      "fid": 120.131,
-      "kid_x1000": 30.114,
-      "kid_x1000_std": 3.587,
-      "is_mean": 10.459,
-      "is_std": 1.277,
+      "n": 465,
+      "fid": 120.347,
+      "kid_x1000": 29.939,
+      "kid_x1000_std": 3.72,
+      "is_mean": 10.443,
+      "is_std": 1.341,
       "n_nsfw_flagged": 25
     },
     {
       "setting": "sd_default_pndm50",
-      "n": 467,
-      "fid": 84.8,
-      "kid_x1000": 4.974,
-      "kid_x1000_std": 2.472,
-      "is_mean": 17.337,
-      "is_std": 1.811,
+      "n": 465,
+      "fid": 84.994,
+      "kid_x1000": 4.922,
+      "kid_x1000_std": 2.416,
+      "is_mean": 16.965,
+      "is_std": 1.772,
       "n_nsfw_flagged": 0
     },
     {
       "setting": "clip_s7.5_dpm10",
-      "n": 467,
-      "fid": 85.565,
-      "kid_x1000": 5.785,
-      "kid_x1000_std": 2.014,
-      "is_mean": 16.227,
-      "is_std": 1.757,
+      "n": 465,
+      "fid": 85.824,
+      "kid_x1000": 5.883,
+      "kid_x1000_std": 2.189,
+      "is_mean": 15.775,
+      "is_std": 1.345,
       "n_nsfw_flagged": 1
+    },
+    {
+      "setting": "lora_s7.5",
+      "n": 465,
+      "fid": 82.438,
+      "kid_x1000": 4.632,
+      "kid_x1000_std": 2.475,
+      "is_mean": 16.954,
+      "is_std": 1.865,
+      "n_nsfw_flagged": 4
+    },
+    {
+      "setting": "lora_s3",
+      "n": 465,
+      "fid": 80.313,
+      "kid_x1000": 1.219,
+      "kid_x1000_std": 1.205,
+      "is_mean": 16.783,
+      "is_std": 1.208,
+      "n_nsfw_flagged": 2
     }
   ],
   "clip_summary": [
     {
       "setting": "bert_s7.5",
-      "n": 467,
-      "clip_score_mean": 27.0856,
-      "clip_score_std": 3.7493,
-      "elapsed_sec_mean": 5.0528
+      "n": 465,
+      "clip_score_mean": 27.0883,
+      "clip_score_std": 3.7571,
+      "elapsed_sec_mean": 5.0529
     },
     {
       "setting": "clip_s1",
-      "n": 467,
-      "clip_score_mean": 27.0563,
-      "clip_score_std": 3.2127,
-      "elapsed_sec_mean": 2.9629
+      "n": 465,
+      "clip_score_mean": 27.058,
+      "clip_score_std": 3.2147,
+      "elapsed_sec_mean": 2.9628
     },
     {
       "setting": "clip_s15",
-      "n": 467,
-      "clip_score_mean": 31.3254,
-      "clip_score_std": 2.8815,
-      "elapsed_sec_mean": 5.0889
+      "n": 465,
+      "clip_score_mean": 31.3377,
+      "clip_score_std": 2.8813,
+      "elapsed_sec_mean": 5.0888
     },
     {
       "setting": "clip_s3",
-      "n": 467,
-      "clip_score_mean": 30.6123,
-      "clip_score_std": 2.8314,
+      "n": 465,
+      "clip_score_mean": 30.6157,
+      "clip_score_std": 2.837,
       "elapsed_sec_mean": 5.1024
     },
     {
       "setting": "clip_s7.5",
-      "n": 467,
-      "clip_score_mean": 31.2166,
-      "clip_score_std": 2.8806,
+      "n": 465,
+      "clip_score_mean": 31.2188,
+      "clip_score_std": 2.8865,
       "elapsed_sec_mean": 5.0943
     },
     {
       "setting": "clip_s7.5_dpm10",
-      "n": 467,
-      "clip_score_mean": 31.0446,
-      "clip_score_std": 2.9099,
-      "elapsed_sec_mean": 2.3232
+      "n": 465,
+      "clip_score_mean": 31.0479,
+      "clip_score_std": 2.9156,
+      "elapsed_sec_mean": 2.3231
+    },
+    {
+      "setting": "lora_s3",
+      "n": 465,
+      "clip_score_mean": 30.9214,
+      "clip_score_std": 2.7071,
+      "elapsed_sec_mean": 4.6749
+    },
+    {
+      "setting": "lora_s7.5",
+      "n": 465,
+      "clip_score_mean": 31.7302,
+      "clip_score_std": 2.8494,
+      "elapsed_sec_mean": 4.7496
     },
     {
       "setting": "real_eval",
-      "n": 467,
-      "clip_score_mean": 30.6847,
-      "clip_score_std": 3.3041,
+      "n": 465,
+      "clip_score_mean": 30.6965,
+      "clip_score_std": 3.3049,
       "elapsed_sec_mean": NaN
     },
     {
       "setting": "sd_default_pndm50",
-      "n": 467,
-      "clip_score_mean": 31.1999,
-      "clip_score_std": 2.8267,
-      "elapsed_sec_mean": 11.4875
+      "n": 465,
+      "clip_score_mean": 31.2058,
+      "clip_score_std": 2.8297,
+      "elapsed_sec_mean": 11.4899
     }
   ],
   "clip_paired_bootstrap": [
     {
       "setting": "clip_s1",
       "vs": "clip_s7.5",
-      "n": 467,
-      "mean_diff": -4.1603,
-      "ci95_low": -4.4902,
-      "ci95_high": -3.8294,
-      "share_a_better": 0.1285,
+      "n": 465,
+      "mean_diff": -4.1608,
+      "ci95_low": -4.5088,
+      "ci95_high": -3.8434,
+      "share_a_better": 0.129,
       "share_tied": 0.0,
       "ci_excludes_zero": true
     },
     {
       "setting": "clip_s3",
       "vs": "clip_s7.5",
-      "n": 467,
-      "mean_diff": -0.6043,
-      "ci95_low": -0.7722,
-      "ci95_high": -0.4272,
-      "share_a_better": 0.3747,
+      "n": 465,
+      "mean_diff": -0.6031,
+      "ci95_low": -0.7812,
+      "ci95_high": -0.4265,
+      "share_a_better": 0.3763,
       "share_tied": 0.0,
       "ci_excludes_zero": true
     },
     {
       "setting": "clip_s15",
       "vs": "clip_s7.5",
-      "n": 467,
-      "mean_diff": 0.1088,
-      "ci95_low": -0.05,
-      "ci95_high": 0.2716,
-      "share_a_better": 0.5289,
+      "n": 465,
+      "mean_diff": 0.1189,
+      "ci95_low": -0.0455,
+      "ci95_high": 0.2883,
+      "share_a_better": 0.5312,
       "share_tied": 0.0,
       "ci_excludes_zero": false
     },
     {
       "setting": "bert_s7.5",
       "vs": "clip_s7.5",
-      "n": 467,
-      "mean_diff": -4.131,
-      "ci95_low": -4.5004,
-      "ci95_high": -3.7654,
-      "share_a_better": 0.1606,
+      "n": 465,
+      "mean_diff": -4.1304,
+      "ci95_low": -4.5356,
+      "ci95_high": -3.7362,
+      "share_a_better": 0.1613,
       "share_tied": 0.0,
       "ci_excludes_zero": true
     },
     {
       "setting": "sd_default_pndm50",
       "vs": "clip_s7.5",
-      "n": 467,
-      "mean_diff": -0.0167,
-      "ci95_low": -0.1282,
-      "ci95_high": 0.0981,
-      "share_a_better": 0.531,
+      "n": 465,
+      "mean_diff": -0.0129,
+      "ci95_low": -0.1257,
+      "ci95_high": 0.0936,
+      "share_a_better": 0.5312,
       "share_tied": 0.0,
       "ci_excludes_zero": false
     },
     {
       "setting": "clip_s7.5_dpm10",
       "vs": "clip_s7.5",
-      "n": 467,
-      "mean_diff": -0.172,
-      "ci95_low": -0.3124,
-      "ci95_high": -0.0332,
-      "share_a_better": 0.4433,
+      "n": 465,
+      "mean_diff": -0.1708,
+      "ci95_low": -0.3187,
+      "ci95_high": -0.0294,
+      "share_a_better": 0.4452,
+      "share_tied": 0.0,
+      "ci_excludes_zero": true
+    },
+    {
+      "setting": "lora_s7.5",
+      "vs": "clip_s7.5",
+      "n": 465,
+      "mean_diff": 0.5115,
+      "ci95_low": 0.3259,
+      "ci95_high": 0.6992,
+      "share_a_better": 0.6237,
+      "share_tied": 0.0,
+      "ci_excludes_zero": true
+    },
+    {
+      "setting": "lora_s3",
+      "vs": "clip_s7.5",
+      "n": 465,
+      "mean_diff": -0.2973,
+      "ci95_low": -0.5143,
+      "ci95_high": -0.0849,
+      "share_a_better": 0.4645,
       "share_tied": 0.0,
       "ci_excludes_zero": true
     },
     {
       "setting": "real_eval",
       "vs": "clip_s7.5",
-      "n": 467,
-      "mean_diff": -0.5319,
-      "ci95_low": -0.7921,
-      "ci95_high": -0.2334,
-      "share_a_better": 0.4283,
+      "n": 465,
+      "mean_diff": -0.5222,
+      "ci95_low": -0.8162,
+      "ci95_high": -0.227,
+      "share_a_better": 0.4301,
       "share_tied": 0.0,
       "ci_excludes_zero": true
     }
   ],
-  "timestamp_utc": "2026-12-04T02:30:01+00:00",
+  "timestamp_utc": "2026-12-08T04:16:15+00:00",
   "environment": {
     "python": "3.13.16",
     "packages": {
@@ -326,7 +402,7 @@
       "safetensors": "0.8.0",
       "pycocotools": "2.0.11",
       "numpy": "2.4.6",
-      "pillow": "11.3.0"
+      "pillow": "13.0.0"
     },
     "cuda_available": true,
     "gpu": "Tesla T4",

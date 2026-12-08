@@ -33,6 +33,8 @@ outputs/milestone3/*
 !outputs/milestone3/samples/
 outputs/milestone3/samples/*
 !outputs/milestone3/samples/grid_*.jpg
+# LoRA (notebook 08): the training logs, loss curve and previews. The weights stay on Drive.
+!outputs/lora/
 
 # Python / tooling
 __pycache__/

@@ -215,6 +215,31 @@ demo:
     - a street sign that says OPEN 24 HOURS
     - a futuristic city skyline at dusk, watercolor painting
 
+gallery:
+  # Static GitHub Pages gallery (docs/gallery/): every prompt below, one seed each, stock SD 1.5
+  # vs our COCO LoRA at the demo's default settings. Nothing is cherry-picked or regenerated.
+  seed: 7
+  out_dir: docs/gallery
+  prompts:
+    - {category: everyday scenes, prompt: a kitchen with a wooden table and two chairs}
+    - {category: everyday scenes, prompt: a man riding a bicycle down a busy city street}
+    - {category: everyday scenes, prompt: a plate of pasta with tomato sauce on a restaurant table}
+    - {category: everyday scenes, prompt: a living room with a gray sofa and a large window}
+    - {category: everyday scenes, prompt: a bus stopped at a bus stop on a rainy day}
+    - {category: everyday scenes, prompt: a group of people playing frisbee in a park}
+    - {category: animals, prompt: a dog running on a beach}
+    - {category: animals, prompt: a cat sleeping on a laptop keyboard}
+    - {category: animals, prompt: two horses grazing in a green field}
+    - {category: animals, prompt: an elephant walking through tall grass}
+    - {category: style and imagination, prompt: "a lighthouse on a cliff at sunset, oil painting"}
+    - {category: style and imagination, prompt: "a cozy cabin in a snowy forest at night, watercolor"}
+    - {category: style and imagination, prompt: an astronaut riding a horse on the moon}
+    - {category: style and imagination, prompt: "a futuristic city skyline at dusk, digital art"}
+    - {category: known limits, prompt: three red apples on a white plate}
+    - {category: known limits, prompt: a cat sitting to the left of a dog}
+    - {category: known limits, prompt: a blue cup on top of a yellow book}
+    - {category: known limits, prompt: a shop sign that says OPEN}
+
 # Milestone 1 prompts: 2 real COCO val captions, then 3 custom prompts of
 # increasing complexity (single object -> multi-object + spatial -> style).
 # COCO captions are copied verbatim (cleaned) from captions_val2017.json.
